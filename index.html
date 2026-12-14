@@ -78,6 +78,17 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
   </section>
 
   <div id="editor" class="hide">
+    <section id="askBox">
+      <h2>Ask AI → type on PC</h2>
+      <p class="muted">Click where you want the answer on your PC first. Tip: use your phone keyboard's 🎤 to speak the question.</p>
+      <textarea id="askText" maxlength="2000" placeholder="e.g. Write a polite email asking HR for my leave balance"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="btnAsk" class="primary">Send to MacroPad</button>
+        <button id="btnAskStop" class="hide">Stop</button>
+        <span id="askStatus" class="muted"></span>
+      </div>
+    </section>
+
     <section>
       <h2>Keys</h2>
       <div class="tabs" id="tabs"></div>
@@ -101,7 +112,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
         <option value="text">Type text</option>
         <option value="run">Open with Win+R (Windows Run box)</option>
         <option value="media">Media / volume key</option>
-        <option value="ai">AI prompt (Phase 4)</option>
+        <option value="ai">AI prompt (answer is typed)</option>
       </select>
 
       <div id="fCombo">
@@ -146,7 +157,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
     </section>
 
     <section>
-      <h2>AI provider <span class="muted">(used in Phase 4)</span></h2>
+      <h2>AI provider</h2>
       <div class="two">
         <div><label>Provider</label>
           <select id="aiProvider">
@@ -159,6 +170,15 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
       </div>
       <label>API base URL</label><input id="aiUrl" placeholder="https://...">
       <label>API key</label><input id="aiKey" type="password" autocomplete="off" placeholder="Paste your API key">
+      <div class="two">
+        <div><label>New lines in replies are typed as</label>
+          <select id="aiNewline">
+            <option value="enter">Enter (documents, email)</option>
+            <option value="shift_enter">Shift+Enter (Teams, WhatsApp, Slack)</option>
+            <option value="space">Space (single line)</option>
+          </select></div>
+        <div><label>Max reply length (characters)</label><input id="aiMax" type="number" min="50" max="8000" step="50"></div>
+      </div>
       <p class="muted">The key is stored only on the MacroPad and is never shown again. Use a key with a spending limit.</p>
     </section>
 
@@ -193,7 +213,7 @@ const AI_PRESETS = {
   openai:     { url:"https://api.openai.com/v1", model:"gpt-4o-mini" },
   groq:       { url:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
   openrouter: { url:"https://openrouter.ai/api/v1", model:"openai/gpt-4o-mini" },
-  gemini:     { url:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-2.0-flash" },
+  gemini:     { url:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-flash-latest" },
   deepseek:   { url:"https://api.deepseek.com/v1", model:"deepseek-chat" },
   anthropic:  { url:"https://api.anthropic.com/v1", model:"claude-haiku-4-5" },
   custom:     { url:"", model:"" },
@@ -386,7 +406,7 @@ function renderKeyEditor() {
   $("text").value = k.t || "";
   $("textLabel").textContent = k.a === "run" ? "Command to run" : k.a === "ai" ? "Prompt" : "Text to type";
   $("textHint").textContent = k.a === "run" ? "Typed into the Win+R box. End with a new line to press Enter (e.g. mstsc)."
-    : k.a === "ai" ? "Sent to your AI provider; the reply is typed out. Works from Phase 4." : "Uses a US keyboard layout on the computer.";
+    : k.a === "ai" ? "Sent to your AI provider; the reply is typed where your cursor is. Click the knob to stop it." : "Uses a US keyboard layout on the computer.";
   $("tag").value = k.tag || ""; $("label").value = k.label || "";
 }
 
@@ -410,6 +430,8 @@ function renderAi() {
   $("aiProvider").value = config.ai.provider || "openai";
   $("aiUrl").value = config.ai.url || ""; $("aiModel").value = config.ai.model || "";
   $("aiKey").value = config.ai.key || "";
+  $("aiNewline").value = config.ai.newline || "enter";
+  $("aiMax").value = config.ai.maxChars || 1500;
 }
 
 // ---------- Editor events ----------
@@ -452,6 +474,44 @@ $("aiUrl").oninput = e => { config.ai.url = e.target.value.trim(); markDirty(); 
 $("aiModel").oninput = e => { config.ai.model = e.target.value.trim(); markDirty(); };
 $("aiKey").oninput = e => { config.ai.key = e.target.value.trim(); markDirty(); };
 $("aiKey").onfocus = e => { if (e.target.value === MASK) e.target.select(); };
+$("aiNewline").onchange = e => { config.ai.newline = e.target.value; markDirty(); };
+$("aiMax").oninput = e => { config.ai.maxChars = parseInt(e.target.value) || 1500; markDirty(); };
+
+// ---------- Ask AI ----------
+async function sendBytes(data) {
+  await cmd({ cmd:"put", size:data.length });
+  const s = await status();
+  if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
+  for (let off = 0; off < data.length; off += CHUNK)
+    await chr.data.writeValueWithResponse(data.slice(off, off + CHUNK));
+}
+
+async function ask() {
+  if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  const q = $("askText").value.trim();
+  if (!q) return;
+  if (dirty && !confirm("You have unsaved changes. Ask anyway? (Save first if you just changed AI settings.)")) return;
+  const st = $("askStatus");
+  $("btnAsk").disabled = true;
+  try {
+    st.textContent = "Checking…";
+    await cmd({ cmd:"unlock" });
+    await waitStatus(["unlocked"], 35000, () => st.textContent = "Hold the knob on the MacroPad to allow…");
+    await sendBytes(enc.encode(q));
+    await cmd({ cmd:"ask" });
+    $("btnAskStop").classList.remove("hide");
+    st.textContent = "Thinking… the answer will be typed on your PC";
+    const s = await waitStatus(["ok"], 180000, () => {});
+    st.textContent = "✓ " + (s.msg || "Done");
+  } catch (e) {
+    st.textContent = "✗ " + e.message;
+  } finally {
+    $("btnAsk").disabled = false;
+    $("btnAskStop").classList.add("hide");
+  }
+}
+$("btnAsk").onclick = ask;
+$("btnAskStop").onclick = () => cmd({ cmd:"ai_cancel" }).catch(() => {});
 
 // ---------- Backup / restore ----------
 $("btnBackup").onclick = () => {
