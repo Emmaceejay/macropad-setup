@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MacroPad Setup</title>
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b1220;--panel:#121a2b;--panel2:#18223a;--line:#25314d;--text:#e7ecf5;--muted:#93a0b8;--accent:#3b82f6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--radius:12px}
+@media (prefers-color-scheme:light){:root{--bg:#f4f6fb;--panel:#fff;--panel2:#f0f3f9;--line:#dde3ee;--text:#111827;--muted:#5b6478}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center}
+header h1{font-size:17px;margin:0;flex:1}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+main{max-width:760px;margin:0 auto;padding:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+section h2{font-size:15px;margin:0 0 12px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 14px;border-radius:10px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=color]{height:42px;padding:4px}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:7px 12px;border-radius:99px}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.key{min-width:0;aspect-ratio:1.25;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;border-radius:10px;padding:4px;text-align:center}
+.key b{font-size:14px;letter-spacing:.5px}
+.key span{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.key.sel{outline:2px solid var(--accent)}
+.key.empty b{color:var(--muted)}
+.mods{display:flex;gap:8px;flex-wrap:wrap}
+.mods label{display:flex;gap:6px;align-items:center;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:var(--panel2)}
+.mods input{width:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hide{display:none!important}
+.banner{padding:12px 14px;border-radius:10px;margin-bottom:12px;background:var(--panel2);border:1px solid var(--line)}
+.banner.warn{border-color:var(--warn)}
+.wifi-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+#overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:360px;text-align:center}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:s 1s linear infinite;margin:0 auto 12px}
+@keyframes s{to{transform:rotate(360deg)}}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>MacroPad Setup</h1>
+  <span id="pill" class="pill">Not connected</span>
+</header>
+
+<main>
+  <div id="unsupported" class="banner warn hide">
+    This browser can't use Bluetooth. Open this page in <b>Chrome</b> or <b>Edge</b> on Android, Windows, Mac or Linux.
+    (On iPhone, use the free <b>Bluefy</b> browser.)
+  </div>
+
+  <section id="connectBox">
+    <h2>Connect</h2>
+    <p class="muted">Make sure the MacroPad is powered on. You'll be asked to hold the knob on the device to allow changes.</p>
+    <div class="row">
+      <button id="btnConnect" class="primary">Connect to MacroPad</button>
+      <button id="btnOpenFile">Open backup file (offline)</button>
+    </div>
+    <p id="devInfo" class="muted"></p>
+  </section>
+
+  <div id="editor" class="hide">
+    <section>
+      <h2>Keys</h2>
+      <div class="tabs" id="tabs"></div>
+      <div class="two">
+        <div><label>Layer name (max 11)</label><input id="layerName" maxlength="11"></div>
+        <div><label>Layer colour</label><input id="layerColor" type="color"></div>
+      </div>
+      <div class="row" style="margin:10px 0 14px">
+        <button id="btnAddLayer">+ Add layer</button>
+        <button id="btnDelLayer" class="danger">Delete layer</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="keyEditor">
+      <h2 id="keyTitle">Key</h2>
+      <label>What this key does</label>
+      <select id="act">
+        <option value="none">Nothing</option>
+        <option value="combo">Key / shortcut (e.g. Ctrl+C)</option>
+        <option value="text">Type text</option>
+        <option value="run">Open with Win+R (Windows Run box)</option>
+        <option value="media">Media / volume key</option>
+        <option value="ai">AI prompt (Phase 4)</option>
+      </select>
+
+      <div id="fCombo">
+        <label>Hold</label>
+        <div class="mods">
+          <label><input type="checkbox" data-mod="ctrl">Ctrl</label>
+          <label><input type="checkbox" data-mod="shift">Shift</label>
+          <label><input type="checkbox" data-mod="alt">Alt</label>
+          <label><input type="checkbox" data-mod="win">Win</label>
+        </div>
+        <label>Then press</label>
+        <select id="keyName"></select>
+      </div>
+
+      <div id="fText">
+        <label id="textLabel">Text</label>
+        <textarea id="text" maxlength="1024" placeholder="New lines are typed as Enter"></textarea>
+        <p class="muted" id="textHint"></p>
+      </div>
+
+      <div id="fMedia">
+        <label>Media key</label>
+        <select id="mediaName">
+          <option value="play">Play / Pause</option><option value="next">Next track</option>
+          <option value="prev">Previous track</option><option value="stop">Stop</option>
+          <option value="mute">Mute</option><option value="volup">Volume up</option>
+          <option value="voldown">Volume down</option>
+        </select>
+      </div>
+
+      <div class="two">
+        <div><label>Screen name (max 5)</label><input id="tag" maxlength="5"></div>
+        <div><label>Full name</label><input id="label" maxlength="23"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Wi-Fi <span class="muted">(needed for AI keys)</span></h2>
+      <p class="muted">Up to 3 networks — the strongest one in range is used. Your phone hotspot works too. Saved passwords show as ********; leave them as-is to keep them.</p>
+      <div id="wifiList"></div>
+      <button id="btnAddWifi">+ Add network</button>
+    </section>
+
+    <section>
+      <h2>AI provider <span class="muted">(used in Phase 4)</span></h2>
+      <div class="two">
+        <div><label>Provider</label>
+          <select id="aiProvider">
+            <option value="openai">OpenAI</option><option value="groq">Groq</option>
+            <option value="openrouter">OpenRouter</option><option value="gemini">Google Gemini</option>
+            <option value="deepseek">DeepSeek</option><option value="anthropic">Anthropic (Claude)</option>
+            <option value="custom">Custom (OpenAI-compatible)</option>
+          </select></div>
+        <div><label>Model</label><input id="aiModel"></div>
+      </div>
+      <label>API base URL</label><input id="aiUrl" placeholder="https://...">
+      <label>API key</label><input id="aiKey" type="password" autocomplete="off" placeholder="Paste your API key">
+      <p class="muted">The key is stored only on the MacroPad and is never shown again. Use a key with a spending limit.</p>
+    </section>
+
+    <section>
+      <h2>Backup &amp; device</h2>
+      <div class="row">
+        <button id="btnBackup">Download backup</button>
+        <button id="btnRestore">Restore from file</button>
+        <button id="btnReset" class="danger">Factory reset</button>
+        <button id="btnReboot">Restart MacroPad</button>
+      </div>
+      <p class="muted">Backups don't include Wi-Fi passwords or the API key.</p>
+    </section>
+  </div>
+</main>
+
+<footer id="saveBar" class="hide">
+  <button id="btnDisconnect">Disconnect</button>
+  <button id="btnSave" class="primary">Save to MacroPad</button>
+</footer>
+
+<div id="overlay" class="hide"><div class="box"><div class="spin"></div><div id="overlayText"></div></div></div>
+<input type="file" id="fileInput" accept=".json,application/json" class="hide">
+
+<script>
+"use strict";
+const SVC = "6d5a0001-2f3c-4b8e-9a51-3c1f0b7e8a10";
+const UUID = { info:"6d5a0002-2f3c-4b8e-9a51-3c1f0b7e8a10", ctrl:"6d5a0003-2f3c-4b8e-9a51-3c1f0b7e8a10",
+               status:"6d5a0004-2f3c-4b8e-9a51-3c1f0b7e8a10", data:"6d5a0005-2f3c-4b8e-9a51-3c1f0b7e8a10" };
+const MASK = "********", NKEYS = 12, MAX_LAYERS = 4, MAX_WIFI = 3, CHUNK = 480;
+const AI_PRESETS = {
+  openai:     { url:"https://api.openai.com/v1", model:"gpt-4o-mini" },
+  groq:       { url:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
+  openrouter: { url:"https://openrouter.ai/api/v1", model:"openai/gpt-4o-mini" },
+  gemini:     { url:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-2.0-flash" },
+  deepseek:   { url:"https://api.deepseek.com/v1", model:"deepseek-chat" },
+  anthropic:  { url:"https://api.anthropic.com/v1", model:"claude-haiku-4-5" },
+  custom:     { url:"", model:"" },
+};
+const KEY_NAMES = [..."abcdefghijklmnopqrstuvwxyz0123456789",
+  "enter","esc","backspace","tab","space","delete","insert","home","end","pageup","pagedown",
+  "up","down","left","right","printscreen","scrolllock","pause","capslock","menu",
+  "f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12",
+  "minus","equal","lbracket","rbracket","backslash","semicolon","quote","grave","comma","period","slash"];
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+let dev = null, chr = {}, config = null, layerIdx = 0, keyIdx = 0, dirty = false;
+
+// ---------- UI helpers ----------
+function pill(text, cls = "") { const p = $("pill"); p.textContent = text; p.className = "pill " + cls; }
+function busy(text) { $("overlayText").textContent = text; $("overlay").classList.toggle("hide", !text); }
+function markDirty() { dirty = true; $("btnSave").textContent = "Save to MacroPad •"; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function defaultKey() { return { a:"none", tag:"", label:"" }; }
+
+// ---------- Bluetooth ----------
+async function readJson(c) { return JSON.parse(dec.decode(await c.readValue())); }
+async function cmd(obj) { await chr.ctrl.writeValueWithResponse(enc.encode(JSON.stringify(obj))); }
+async function status() { return readJson(chr.status); }
+
+async function waitStatus(okStates, timeoutMs, onTick) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const s = await status();
+    if (okStates.includes(s.state)) return s;
+    if (s.state === "error") throw new Error(s.msg || "Device error");
+    if (s.state === "locked" && s.msg) throw new Error(s.msg);
+    if (onTick) onTick(s);
+    await sleep(400);
+  }
+  throw new Error("Timed out waiting for the MacroPad");
+}
+
+async function connect() {
+  try {
+    dev = await navigator.bluetooth.requestDevice({ filters:[{ namePrefix:"De-socko" }], optionalServices:[SVC] });
+    dev.addEventListener("gattserverdisconnected", onDisconnected);
+    busy("Connecting…");
+    const gatt = await dev.gatt.connect();
+    const svc = await gatt.getPrimaryService(SVC);
+    for (const [k, u] of Object.entries(UUID)) chr[k] = await svc.getCharacteristic(u);
+    const info = await readJson(chr.info);
+    $("devInfo").textContent = `${info.name} · firmware ${info.fw}`;
+
+    busy("Pairing… accept any pairing request, then hold the knob on the MacroPad to allow setup.");
+    await cmd({ cmd:"unlock" });   // first encrypted write may trigger the OS pairing prompt
+    pill("Hold the knob", "warn");
+    await waitStatus(["unlocked"], 35000, () =>
+      busy("On the MacroPad: HOLD the knob to allow (click it to deny)."));
+    pill("Connected", "ok");
+    await download();
+  } catch (e) {
+    busy(null);
+    if (e.name !== "NotFoundError") alert("Couldn't connect: " + e.message);
+    disconnect();
+  }
+}
+
+async function download() {
+  busy("Reading settings…");
+  await cmd({ cmd:"get" });
+  const s = await status();
+  if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
+  const bytes = new Uint8Array(s.size);
+  for (let i = 0, off = 0; off < s.size; i++, off += s.chunk) {
+    await cmd({ cmd:"chunk", i });
+    const dv = await chr.data.readValue();
+    const part = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    bytes.set(part, off);
+  }
+  loadConfig(JSON.parse(dec.decode(bytes)));
+  busy(null);
+}
+
+async function upload() {
+  if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  const problem = validate();
+  if (problem) return alert(problem);
+  const data = enc.encode(JSON.stringify(config));
+  try {
+    busy("Saving…");
+    await cmd({ cmd:"unlock" });
+    await waitStatus(["unlocked"], 35000, () => busy("Session expired — HOLD the knob to allow again."));
+    await cmd({ cmd:"put", size:data.length });
+    let s = await status();
+    if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
+    for (let off = 0; off < data.length; off += CHUNK) {
+      busy(`Saving… ${Math.round(off / data.length * 100)}%`);
+      await chr.data.writeValueWithResponse(data.slice(off, off + CHUNK));
+    }
+    await cmd({ cmd:"commit" });
+    await waitStatus(["ok"], 15000);
+    dirty = false; $("btnSave").textContent = "Save to MacroPad";
+    await download();   // reload so secrets show as masked again
+    pill("Saved ✓", "ok"); setTimeout(() => pill("Connected", "ok"), 2500);
+  } catch (e) { busy(null); alert("Save failed: " + e.message); }
+}
+
+async function simple(c, text, confirmText) {
+  if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  if (confirmText && !confirm(confirmText)) return;
+  try {
+    busy(text);
+    await cmd({ cmd:"unlock" });
+    await waitStatus(["unlocked"], 35000, () => busy("HOLD the knob on the MacroPad to allow."));
+    await cmd({ cmd:c });
+    if (c === "reboot") { busy(null); return; }
+    await waitStatus(["ok"], 15000);
+    await download();
+  } catch (e) { busy(null); alert(e.message); }
+}
+
+function onDisconnected() { chr = {}; pill("Disconnected", "bad"); busy(null); }
+function disconnect() {
+  if (dev?.gatt?.connected) { cmd({ cmd:"lock" }).catch(()=>{}).finally(() => dev.gatt.disconnect()); }
+  chr = {}; pill("Not connected");
+}
+
+// ---------- Config model ----------
+function loadConfig(c) {
+  c.layers = (c.layers || []).slice(0, MAX_LAYERS);
+  if (!c.layers.length) c.layers.push({ name:"LAYER", color:"#3B82F6", keys:[] });
+  for (const L of c.layers) { L.keys = L.keys || []; while (L.keys.length < NKEYS) L.keys.push(defaultKey()); }
+  c.wifi = (c.wifi || []).slice(0, MAX_WIFI);
+  c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };
+  config = c; layerIdx = 0; keyIdx = 0; dirty = false;
+  $("editor").classList.remove("hide"); $("saveBar").classList.remove("hide");
+  renderAll();
+}
+
+function validate() {
+  for (const [li, L] of config.layers.entries())
+    for (const [ki, k] of L.keys.entries()) {
+      const where = `Layer "${L.name}", key ${ki + 1}`;
+      if (k.a === "combo" && !k.k) return `${where}: choose a key.`;
+      if ((k.a === "text" || k.a === "run") && !k.t) return `${where}: text is empty.`;
+    }
+  if (config.ai.url && !config.ai.url.startsWith("https://")) return "AI URL must start with https://";
+  return null;
+}
+
+// ---------- Rendering ----------
+function renderAll() { renderTabs(); renderLayer(); renderKeyEditor(); renderWifi(); renderAi(); }
+
+function renderTabs() {
+  const t = $("tabs"); t.innerHTML = "";
+  config.layers.forEach((L, i) => {
+    const b = document.createElement("button");
+    b.className = "tab" + (i === layerIdx ? " active" : "");
+    b.textContent = L.name || `Layer ${i + 1}`;
+    b.onclick = () => { layerIdx = i; keyIdx = 0; renderAll(); };
+    t.appendChild(b);
+  });
+  $("btnAddLayer").disabled = config.layers.length >= MAX_LAYERS;
+  $("btnDelLayer").disabled = config.layers.length <= 1;
+}
+
+function renderLayer() {
+  const L = config.layers[layerIdx];
+  $("layerName").value = L.name; $("layerColor").value = (L.color || "#ffffff").toLowerCase();
+  const g = $("grid"); g.innerHTML = "";
+  L.keys.forEach((k, i) => {
+    const b = document.createElement("button");
+    b.className = "key" + (i === keyIdx ? " sel" : "") + (k.a === "none" ? " empty" : "");
+    b.innerHTML = `<b></b><span></span>`;
+    b.querySelector("b").textContent = k.a === "none" ? "—" : (k.tag || "?");
+    b.querySelector("span").textContent = k.label || `Key ${i + 1}`;
+    b.onclick = () => { keyIdx = i; renderLayer(); renderKeyEditor(); $("keyEditor").scrollIntoView({ behavior:"smooth", block:"start" }); };
+    g.appendChild(b);
+  });
+}
+
+function renderKeyEditor() {
+  const k = config.layers[layerIdx].keys[keyIdx];
+  $("keyTitle").textContent = `Key ${keyIdx + 1}`;
+  $("act").value = k.a;
+  $("fCombo").classList.toggle("hide", k.a !== "combo");
+  $("fText").classList.toggle("hide", !["text","run","ai"].includes(k.a));
+  $("fMedia").classList.toggle("hide", k.a !== "media");
+  const mods = (k.m || "").split("+");
+  document.querySelectorAll("[data-mod]").forEach(cb => cb.checked = mods.includes(cb.dataset.mod));
+  $("keyName").value = k.a === "combo" ? (k.k || "") : "";
+  $("mediaName").value = k.a === "media" ? (k.k || "play") : "play";
+  $("text").value = k.t || "";
+  $("textLabel").textContent = k.a === "run" ? "Command to run" : k.a === "ai" ? "Prompt" : "Text to type";
+  $("textHint").textContent = k.a === "run" ? "Typed into the Win+R box. End with a new line to press Enter (e.g. mstsc)."
+    : k.a === "ai" ? "Sent to your AI provider; the reply is typed out. Works from Phase 4." : "Uses a US keyboard layout on the computer.";
+  $("tag").value = k.tag || ""; $("label").value = k.label || "";
+}
+
+function renderWifi() {
+  const box = $("wifiList"); box.innerHTML = "";
+  config.wifi.forEach((w, i) => {
+    const row = document.createElement("div"); row.className = "wifi-row";
+    row.innerHTML = `<input placeholder="Network name" maxlength="32"><input type="password" placeholder="Password" maxlength="63"><button class="danger">✕</button>`;
+    const [ssid, pass, del] = row.children;
+    ssid.value = w.ssid; pass.value = w.pass;
+    ssid.oninput = () => { w.ssid = ssid.value; markDirty(); };
+    pass.oninput = () => { w.pass = pass.value; markDirty(); };
+    pass.onfocus = () => { if (pass.value === MASK) pass.select(); };
+    del.onclick = () => { config.wifi.splice(i, 1); markDirty(); renderWifi(); };
+    box.appendChild(row);
+  });
+  $("btnAddWifi").disabled = config.wifi.length >= MAX_WIFI;
+}
+
+function renderAi() {
+  $("aiProvider").value = config.ai.provider || "openai";
+  $("aiUrl").value = config.ai.url || ""; $("aiModel").value = config.ai.model || "";
+  $("aiKey").value = config.ai.key || "";
+}
+
+// ---------- Editor events ----------
+function currentKey() { return config.layers[layerIdx].keys[keyIdx]; }
+function updateKey(fn) { fn(currentKey()); markDirty(); renderLayer(); }
+
+$("act").onchange = e => updateKey(k => {
+  const a = e.target.value;
+  for (const f of ["m","k","t"]) delete k[f];
+  k.a = a;
+  if (a === "media") k.k = "play";
+  renderKeyEditor();
+});
+document.querySelectorAll("[data-mod]").forEach(cb => cb.onchange = () => updateKey(k => {
+  k.m = [...document.querySelectorAll("[data-mod]")].filter(c => c.checked).map(c => c.dataset.mod).join("+");
+}));
+$("keyName").onchange = e => updateKey(k => k.k = e.target.value);
+$("mediaName").onchange = e => updateKey(k => k.k = e.target.value);
+$("text").oninput = e => updateKey(k => k.t = e.target.value);
+$("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateKey(k => k.tag = e.target.value); };
+$("label").oninput = e => updateKey(k => k.label = e.target.value);
+
+$("layerName").oninput = e => { config.layers[layerIdx].name = e.target.value.toUpperCase(); e.target.value = config.layers[layerIdx].name; markDirty(); renderTabs(); };
+$("layerColor").oninput = e => { config.layers[layerIdx].color = e.target.value.toUpperCase(); markDirty(); };
+$("btnAddLayer").onclick = () => {
+  config.layers.push({ name:`LAYER${config.layers.length + 1}`, color:"#22C55E", keys:Array.from({ length:NKEYS }, defaultKey) });
+  layerIdx = config.layers.length - 1; keyIdx = 0; markDirty(); renderAll();
+};
+$("btnDelLayer").onclick = () => {
+  if (!confirm(`Delete layer "${config.layers[layerIdx].name}"?`)) return;
+  config.layers.splice(layerIdx, 1); layerIdx = 0; keyIdx = 0; markDirty(); renderAll();
+};
+$("btnAddWifi").onclick = () => { config.wifi.push({ ssid:"", pass:"" }); markDirty(); renderWifi(); };
+$("aiProvider").onchange = e => {
+  const p = AI_PRESETS[e.target.value];
+  config.ai.provider = e.target.value; config.ai.url = p.url; config.ai.model = p.model;
+  markDirty(); renderAi();
+};
+$("aiUrl").oninput = e => { config.ai.url = e.target.value.trim(); markDirty(); };
+$("aiModel").oninput = e => { config.ai.model = e.target.value.trim(); markDirty(); };
+$("aiKey").oninput = e => { config.ai.key = e.target.value.trim(); markDirty(); };
+$("aiKey").onfocus = e => { if (e.target.value === MASK) e.target.select(); };
+
+// ---------- Backup / restore ----------
+$("btnBackup").onclick = () => {
+  const copy = JSON.parse(JSON.stringify(config));
+  copy.wifi.forEach(w => w.pass = ""); copy.ai.key = "";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type:"application/json" }));
+  a.download = `macropad-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+const openFile = () => $("fileInput").click();
+$("btnRestore").onclick = openFile; $("btnOpenFile").onclick = openFile;
+$("fileInput").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const c = JSON.parse(await f.text());
+    // keep secrets already on the device
+    (c.wifi || []).forEach(w => { if (!w.pass) w.pass = MASK; });
+    if (c.ai && !c.ai.key) c.ai.key = MASK;
+    loadConfig(c); markDirty();
+    alert(chr.ctrl ? "Backup loaded. Tap 'Save to MacroPad' to apply it." : "Backup opened for editing. Connect to the MacroPad, then save.");
+  } catch (err) { alert("Not a valid backup file: " + err.message); }
+  e.target.value = "";
+};
+$("btnReset").onclick = () => simple("reset", "Restoring defaults…", "Erase all keys, Wi-Fi and AI settings on the MacroPad?");
+$("btnReboot").onclick = () => simple("reboot", "Restarting…");
+$("btnSave").onclick = upload;
+$("btnConnect").onclick = connect;
+$("btnDisconnect").onclick = disconnect;
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- Init ----------
+$("keyName").innerHTML = `<option value="">— choose —</option>` + KEY_NAMES.map(n => `<option value="${n}">${n.length === 1 ? n.toUpperCase() : n}</option>`).join("");
+if (!navigator.bluetooth) { $("unsupported").classList.remove("hide"); $("btnConnect").disabled = true; }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
