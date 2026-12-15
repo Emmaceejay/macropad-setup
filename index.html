@@ -163,6 +163,12 @@ summary{cursor:pointer;font-weight:600}
         <label id="textLabel">Text</label>
         <textarea id="text" maxlength="1024" placeholder="New lines are typed as Enter"></textarea>
         <p class="muted" id="textHint"></p>
+        <div id="fNl"><label>New lines are typed as</label>
+          <select id="textNl">
+            <option value="enter">Enter (documents, email, Notepad)</option>
+            <option value="shift_enter">Shift+Enter (Teams, WhatsApp, Slack, chat boxes)</option>
+            <option value="space">Space (single line, e.g. search boxes)</option>
+          </select></div>
       </div>
 
       <div id="fMedia"><label>Media key</label>
@@ -601,9 +607,11 @@ function renderEditor() {
   $("layerTarget").value = k.a === "layer" ? (k.k || "next") : "next";
   $("hostTarget").value = k.a === "host" ? (k.k || "next") : "next";
   $("text").value = k.t || "";
+  show("fNl", k.a === "text");
+  $("textNl").value = k.nl || "enter";
   $("textLabel").textContent = k.a === "run" ? "Command to run" : k.a === "ai" ? "Prompt" : "Text to type";
   $("textHint").textContent = k.a === "run" ? "Typed into the Win+R box. End with a new line to press Enter (e.g. cmd /k ipconfig /all)."
-    : k.a === "ai" ? "Sent to your AI provider; the reply is typed where your cursor is. Click the knob to stop it." : "Uses a US keyboard layout on the computer.";
+    : k.a === "ai" ? "Sent to your AI provider; the reply is typed where your cursor is. Click the knob to stop it. New lines follow the AI setting below." : "Uses a US keyboard layout on the computer.";
   $("tag").value = k.tag || ""; $("label").value = k.label || "";
 }
 
@@ -659,7 +667,7 @@ function renderAi() {
 function updateTarget(fn) { fn(target()); markDirty(); renderLayer(); renderMenu(); }
 
 $("act").onchange = e => updateTarget(k => {
-  for (const f of ["m","k","t"]) delete k[f];
+  for (const f of ["m","k","t","nl"]) delete k[f];
   k.a = e.target.value;
   if (k.a === "media") k.k = "play";
   if (k.a === "mouse") k.k = "left";
@@ -675,6 +683,7 @@ $("mouseName").onchange = e => updateTarget(k => k.k = e.target.value);
 $("layerTarget").onchange = e => updateTarget(k => k.k = e.target.value);
 $("hostTarget").onchange = e => updateTarget(k => k.k = e.target.value);
 $("text").oninput = e => updateTarget(k => k.t = e.target.value);
+$("textNl").onchange = e => updateTarget(k => { if (e.target.value === "enter") delete k.nl; else k.nl = e.target.value; });
 $("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateTarget(k => k.tag = e.target.value); };
 $("label").oninput = e => updateTarget(k => k.label = e.target.value);
 
