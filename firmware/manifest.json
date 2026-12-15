@@ -1,1 +1,1 @@
-{"version":"0.6.0","url":"firmware/macropad-0.6.0.bin","size":1664192,"sha256":"f53c885094e8c3eb51a81cf5394792db616a220efc47d0a4dd91ec145dc11d1c","notes":"Firmware updates from this page (Wi-Fi or Bluetooth) with automatic rollback; serial test commands; per-key new-line option."}
+{"version":"0.6.1","url":"firmware/macropad-0.6.1.bin","size":1664768,"sha256":"830357039b98bfb90c28126434de163257a06adaaee84359e0972d0448bc5110","notes":"Adds the 1.5-inch SH1107 128x128 OLED (GME128128-01-IIC) with the correct set-up, plus options for other SH1107 boards."}
