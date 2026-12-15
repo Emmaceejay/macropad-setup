@@ -220,11 +220,17 @@ summary{cursor:pointer;font-weight:600}
           <option value="volume">Volume</option><option value="scroll">Mouse scroll</option><option value="none">Nothing</option></select></div>
         <div><label>Click</label><select id="knobClick">
           <option value="menu">Open menu</option><option value="play">Play / Pause</option>
-          <option value="mute">Mute</option><option value="none">Nothing</option></select></div>
+          <option value="mute">Mute</option><option value="leftclick">Mouse left click</option><option value="none">Nothing</option></select></div>
         <div><label>Hold (1 s)</label><select id="knobHold">
           <option value="layer">Next key layer</option><option value="menu">Open menu</option><option value="none">Nothing</option></select></div>
       </div>
+      <div class="two">
+        <div><label>Encoder steps per click</label><select id="knobSteps">
+          <option value="4">4 — standard EC11 knob</option><option value="2">2 — many mouse wheels</option>
+          <option value="1">1 — very fine wheels</option></select></div>
+      </div>
       <label class="check"><input type="checkbox" id="knobReverse"> Reverse turn direction</label>
+      <p class="muted">If one click moves 2 or 4 places, pick a bigger number; if it takes several clicks to move once, pick a smaller one.</p>
       <p class="muted">The menu must stay on click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
     </section>
 
@@ -249,6 +255,23 @@ summary{cursor:pointer;font-weight:600}
           <option value="0">Normal</option><option value="180">Upside down</option></select></div>
       </div>
       <p class="muted">All displays use the same 4 wires (VCC, GND, SDA 21, SCL 22). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
+
+      <details id="joyBox">
+        <summary>Joystick</summary>
+        <p class="muted">KY-023 style: VRX → GPIO 39, VRY → GPIO 35, SW → GPIO 23, <b>+5V pin → 3.3 V</b>, GND → GND.
+          Don't touch the stick while the MacroPad starts (it measures the centre). In the menu: up/down move, left = back, right = select.</p>
+        <label class="check"><input type="checkbox" id="joyEnabled"> Joystick fitted</label>
+        <div class="two">
+          <div><label>Outside the menu</label><select id="joyMode">
+            <option value="mouse">Mouse pointer</option><option value="arrows">Arrow keys (TV boxes, lists)</option>
+            <option value="none">Nothing</option></select></div>
+          <div><label>Pointer speed: <span id="joySpeedVal"></span></label><input id="joySpeed" type="range" min="1" max="10" step="1"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="joyInvX"> Invert left/right</label>
+        <label class="check"><input type="checkbox" id="joyInvY"> Invert up/down</label>
+        <label class="check"><input type="checkbox" id="joySwap"> Swap axes (stick mounted sideways)</label>
+        <p class="muted">Tip: set the knob <b>Click</b> to "Mouse left click" if you use the stick as a mouse; open the menu with <b>Hold</b>.</p>
+      </details>
 
       <details id="bootBox">
         <summary>Start-up screen</summary>
@@ -510,7 +533,7 @@ async function refreshStatus() {
     const kv = $("statusKv"); kv.innerHTML = "";
     const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
     const rows = [["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
-                  ["Display", s.display], ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
+                  ["Display", s.display], ["Joystick", s.joystick], ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
   } catch { /* status is optional */ }
@@ -531,7 +554,8 @@ function loadConfig(c) {
   for (const L of c.layers) { L.keys = L.keys || []; while (L.keys.length < NKEYS) L.keys.push(defaultKey()); }
   c.menu = (c.menu || []).slice(0, MAX_FOLDERS);
   for (const F of c.menu) F.items = (F.items || []).slice(0, MAX_ITEMS);
-  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"layer", reverse:false }, c.knob);
+  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"layer", reverse:false, steps:4 }, c.knob);
+  c.joystick = Object.assign({ enabled:false, mode:"mouse", speed:5, invertX:false, invertY:false, swapXY:false }, c.joystick);
   c.display = Object.assign({ type:"auto", addr:60, rotate:0 }, c.display);
   c.bridge = Object.assign({ type:"none", rx:36, tx:5, baud:115200 }, c.bridge);
   c.boot = Object.assign({ show:true, title:"DSGV", subtitle:"De-socko Global Ventures", tagline:"Smart tech, made simple" }, c.boot);
@@ -665,6 +689,7 @@ function renderKnob() {
   $("rememberLayer").checked = config.rememberLayer !== false;
   $("knobTurn").value = config.knob.turn; $("knobClick").value = config.knob.click;
   $("knobHold").value = config.knob.hold; $("knobReverse").checked = !!config.knob.reverse;
+  $("knobSteps").value = String(config.knob.steps || 4);
 }
 
 function renderHardware() {
@@ -673,12 +698,17 @@ function renderHardware() {
   const nativeOpt = $("usbType").querySelector('option[value="native"]');
   const native = !!(info && info.usbHost);
   nativeOpt.disabled = !native; nativeOpt.textContent = native ? "This board's own USB host port" : "This board's own USB host port (not on this board)";
+  const J = config.joystick;
+  $("joyEnabled").checked = !!J.enabled; $("joyMode").value = J.mode; $("joySpeed").value = J.speed; $("joySpeedVal").textContent = J.speed;
+  $("joyInvX").checked = !!J.invertX; $("joyInvY").checked = !!J.invertY; $("joySwap").checked = !!J.swapXY;
   $("bootShow").checked = !!config.boot.show; $("bootTitle").value = config.boot.title;
   $("bootSub").value = config.boot.subtitle; $("bootTag").value = config.boot.tagline;
   $("usbType").value = config.bridge.type;
   const extra = keyCount() === 6 ? [27, 14] : [];
   const fill = (sel, pins, val) => { sel.innerHTML = [...pins, ...extra].map(p => `<option value="${p}">GPIO ${p}</option>`).join(""); sel.value = String(val); };
-  fill($("usbRx"), info?.rxPins || DEFAULT_RX, config.bridge.rx);
+  const rxPins = (info?.rxPins || DEFAULT_RX).filter(p => !(config.joystick.enabled && (p === 39 || p === 35)));
+  if (!rxPins.includes(config.bridge.rx) && !extra.includes(config.bridge.rx)) config.bridge.rx = rxPins[0];
+  fill($("usbRx"), rxPins, config.bridge.rx);
   fill($("usbTx"), info?.txPins || DEFAULT_TX, config.bridge.tx);
   $("usbBaud").value = String(config.bridge.baud);
   const t = config.bridge.type;
@@ -766,6 +796,13 @@ $("btnAddItem").onclick = () => {
 for (const [id, field] of [["knobTurn","turn"],["knobClick","click"],["knobHold","hold"]])
   $(id).onchange = e => { config.knob[field] = e.target.value; markDirty(); };
 $("knobReverse").onchange = e => { config.knob.reverse = e.target.checked; markDirty(); };
+$("knobSteps").onchange = e => { config.knob.steps = parseInt(e.target.value); markDirty(); };
+$("joyEnabled").onchange = e => { config.joystick.enabled = e.target.checked; markDirty(); renderHardware(); };
+$("joyMode").onchange = e => { config.joystick.mode = e.target.value; markDirty(); };
+$("joySpeed").oninput = e => { config.joystick.speed = parseInt(e.target.value); $("joySpeedVal").textContent = e.target.value; markDirty(); };
+$("joyInvX").onchange = e => { config.joystick.invertX = e.target.checked; markDirty(); };
+$("joyInvY").onchange = e => { config.joystick.invertY = e.target.checked; markDirty(); };
+$("joySwap").onchange = e => { config.joystick.swapXY = e.target.checked; markDirty(); };
 $("rememberLayer").onchange = e => { config.rememberLayer = e.target.checked; markDirty(); };
 
 $("keyCount").onchange = e => {
