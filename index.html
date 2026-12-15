@@ -53,7 +53,21 @@ textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Consolas,mono
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:s 1s linear infinite;margin:0 auto 12px}
 @keyframes s{to{transform:rotate(360deg)}}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+.item.sel{outline:2px solid var(--accent)}
+.item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .kind{font-size:12px;color:var(--muted)}
+.item button{padding:4px 8px;font-size:13px}
+.grid.g6{grid-template-columns:repeat(3,minmax(0,1fr))}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv span:nth-child(odd){color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--text)}
+.check input{width:auto}
 </style>
+
 </head>
 <body>
 <header>
@@ -103,16 +117,34 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
       <div class="grid" id="grid"></div>
     </section>
 
-    <section id="keyEditor">
-      <h2 id="keyTitle">Key</h2>
-      <label>What this key does</label>
+    <section>
+      <h2>Knob menu</h2>
+      <p class="muted">Turn the knob to scroll, click to open a folder or run an action, hold to go back. Up to 8 folders × 16 actions.</p>
+      <div class="tabs" id="folderTabs"></div>
+      <div class="two">
+        <div><label>Folder name (max 15)</label><input id="folderName" maxlength="15"></div>
+        <div class="row" style="align-items:flex-end">
+          <button id="btnAddFolder">+ Folder</button>
+          <button id="btnDelFolder" class="danger">Delete folder</button>
+        </div>
+      </div>
+      <div class="list" id="itemList" style="margin-top:12px"></div>
+      <button id="btnAddItem" style="margin-top:10px">+ Add action</button>
+    </section>
+
+    <section id="actionEditor">
+      <h2 id="editTitle">Action</h2>
+      <label>What it does</label>
       <select id="act">
         <option value="none">Nothing</option>
         <option value="combo">Key / shortcut (e.g. Ctrl+C)</option>
         <option value="text">Type text</option>
         <option value="run">Open with Win+R (Windows Run box)</option>
         <option value="media">Media / volume key</option>
+        <option value="mouse">Mouse click / scroll</option>
         <option value="ai">AI prompt (answer is typed)</option>
+        <option value="layer">Switch key layer</option>
+        <option value="host">Switch device (PC / phone / TV)</option>
       </select>
 
       <div id="fCombo">
@@ -133,24 +165,99 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
         <p class="muted" id="textHint"></p>
       </div>
 
-      <div id="fMedia">
-        <label>Media key</label>
+      <div id="fMedia"><label>Media key</label>
         <select id="mediaName">
           <option value="play">Play / Pause</option><option value="next">Next track</option>
           <option value="prev">Previous track</option><option value="stop">Stop</option>
           <option value="mute">Mute</option><option value="volup">Volume up</option>
           <option value="voldown">Volume down</option>
-        </select>
-      </div>
+        </select></div>
+
+      <div id="fMouse"><label>Mouse action</label>
+        <select id="mouseName">
+          <option value="left">Left click</option><option value="right">Right click</option>
+          <option value="middle">Middle click</option><option value="back">Back (browser)</option>
+          <option value="forward">Forward (browser)</option><option value="wheelup">Scroll up</option>
+          <option value="wheeldown">Scroll down</option>
+        </select></div>
+
+      <div id="fLayer"><label>Go to</label>
+        <select id="layerTarget"><option value="next">Next layer</option>
+          <option value="1">Layer 1</option><option value="2">Layer 2</option><option value="3">Layer 3</option><option value="4">Layer 4</option></select></div>
+
+      <div id="fHost"><label>Send keystrokes to</label>
+        <select id="hostTarget"><option value="next">Next paired device</option>
+          <option value="1">Device 1</option><option value="2">Device 2</option><option value="3">Device 3</option></select>
+        <p class="muted">Devices are numbered in the order they connected. The screen shows H1/H2/H3.</p></div>
 
       <div class="two">
-        <div><label>Screen name (max 5)</label><input id="tag" maxlength="5"></div>
+        <div id="tagBox"><label>Screen name (max 5)</label><input id="tag" maxlength="5"></div>
         <div><label>Full name</label><input id="label" maxlength="23"></div>
       </div>
     </section>
 
     <section>
-      <h2>Wi-Fi <span class="muted">(needed for AI keys)</span></h2>
+      <h2>Knob</h2>
+      <div class="two">
+        <div><label>Turn</label><select id="knobTurn">
+          <option value="volume">Volume</option><option value="scroll">Mouse scroll</option><option value="none">Nothing</option></select></div>
+        <div><label>Click</label><select id="knobClick">
+          <option value="menu">Open menu</option><option value="play">Play / Pause</option>
+          <option value="mute">Mute</option><option value="none">Nothing</option></select></div>
+        <div><label>Hold (1 s)</label><select id="knobHold">
+          <option value="layer">Next key layer</option><option value="menu">Open menu</option><option value="none">Nothing</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="knobReverse"> Reverse turn direction</label>
+      <p class="muted">The menu must stay on click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
+    </section>
+
+    <section>
+      <h2>Hardware</h2>
+      <div class="two">
+        <div><label>Keys fitted</label><select id="keyCount">
+          <option value="12">12 keys (3 × 4)</option><option value="6">6 keys (2 × 3)</option></select></div>
+        <div><label>Display</label><select id="dispType">
+          <option value="ssd1306">0.96" SSD1306 (128×64)</option>
+          <option value="sh1106">1.3" SH1106 (128×64)</option>
+          <option value="ssd1309">1.54" / 2.42" SSD1309 (128×64)</option>
+          <option value="sh1107">1.12" / 1.5" SH1107 (128×128)</option>
+          <option value="ssd1327">1.5" SSD1327 (128×128)</option>
+          <option value="none">No display</option></select></div>
+        <div><label>Display address</label><select id="dispAddr">
+          <option value="60">0x3C (most modules)</option><option value="61">0x3D</option></select></div>
+        <div><label>Display rotation</label><select id="dispRot">
+          <option value="0">Normal</option><option value="180">Upside down</option></select></div>
+      </div>
+      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA 21, SCL 22). Display and adapter changes apply after a restart.</p>
+
+      <details id="usbBox">
+        <summary>USB keyboard &amp; mouse adapter</summary>
+        <p class="muted">Plug a wired USB keyboard and mouse into an adapter and the MacroPad passes them to the paired device over Bluetooth.</p>
+        <label>Adapter</label>
+        <select id="usbType">
+          <option value="none">None</option>
+          <option value="ch9350">CH9350L module (2 USB ports)</option>
+          <option value="uart_hid">Other USB-host board (generic UART protocol)</option>
+          <option value="native">This board's own USB host port</option>
+        </select>
+        <div id="usbPins" class="two">
+          <div><label>ESP32 RX pin (adapter TX)</label><select id="usbRx"></select></div>
+          <div><label>ESP32 TX pin (adapter RX)</label><select id="usbTx"></select></div>
+          <div><label>Baud rate</label><select id="usbBaud">
+            <option>115200</option><option>57600</option><option>38400</option><option>300000</option></select></div>
+        </div>
+        <p class="muted" id="usbHint"></p>
+      </details>
+
+      <details id="statusBox">
+        <summary>Device status</summary>
+        <div class="kv" id="statusKv" style="margin-top:8px"></div>
+        <button id="btnStatus" style="margin-top:10px">Refresh</button>
+      </details>
+    </section>
+
+    <section>
+      <h2>Wi-Fi <span class="muted">(needed for AI)</span></h2>
       <p class="muted">Up to 3 networks — the strongest one in range is used. Your phone hotspot works too. Saved passwords show as ********; leave them as-is to keep them.</p>
       <div id="wifiList"></div>
       <button id="btnAddWifi">+ Add network</button>
@@ -208,7 +315,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
 const SVC = "6d5a0001-2f3c-4b8e-9a51-3c1f0b7e8a10";
 const UUID = { info:"6d5a0002-2f3c-4b8e-9a51-3c1f0b7e8a10", ctrl:"6d5a0003-2f3c-4b8e-9a51-3c1f0b7e8a10",
                status:"6d5a0004-2f3c-4b8e-9a51-3c1f0b7e8a10", data:"6d5a0005-2f3c-4b8e-9a51-3c1f0b7e8a10" };
-const MASK = "********", NKEYS = 12, MAX_LAYERS = 4, MAX_WIFI = 3, CHUNK = 480;
+const MASK = "********", NKEYS = 12, MAX_LAYERS = 4, MAX_WIFI = 3, MAX_FOLDERS = 8, MAX_ITEMS = 16, CHUNK = 480;
 const AI_PRESETS = {
   openai:     { url:"https://api.openai.com/v1", model:"gpt-4o-mini" },
   groq:       { url:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
@@ -223,10 +330,15 @@ const KEY_NAMES = [..."abcdefghijklmnopqrstuvwxyz0123456789",
   "up","down","left","right","printscreen","scrolllock","pause","capslock","menu",
   "f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12",
   "minus","equal","lbracket","rbracket","backslash","semicolon","quote","grave","comma","period","slash"];
+const ACT_NAMES = { none:"Nothing", combo:"Shortcut", text:"Type text", run:"Win+R", media:"Media",
+                    mouse:"Mouse", ai:"AI", layer:"Layer", host:"Device" };
+const DEFAULT_RX = [36,39,34,35,5,15,4,16], DEFAULT_TX = [5,15,4,16];
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
-let dev = null, chr = {}, config = null, layerIdx = 0, keyIdx = 0, dirty = false;
+let dev = null, chr = {}, info = null, config = null, dirty = false;
+let layerIdx = 0, keyIdx = 0, folderIdx = 0, itemIdx = -1;
+let editing = "key";   // "key" (layer key) or "item" (menu action)
 
 // ---------- UI helpers ----------
 function pill(text, cls = "") { const p = $("pill"); p.textContent = text; p.className = "pill " + cls; }
@@ -234,6 +346,8 @@ function busy(text) { $("overlayText").textContent = text; $("overlay").classLis
 function markDirty() { dirty = true; $("btnSave").textContent = "Save to MacroPad •"; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function defaultKey() { return { a:"none", tag:"", label:"" }; }
+function keyCount() { return config.keyCount === 6 ? 6 : 12; }
+function keyIndex(n) { return keyCount() === 6 ? Math.floor(n / 3) * 4 + (n % 3) : n; }
 
 // ---------- Bluetooth ----------
 async function readJson(c) { return JSON.parse(dec.decode(await c.readValue())); }
@@ -253,6 +367,11 @@ async function waitStatus(okStates, timeoutMs, onTick) {
   throw new Error("Timed out waiting for the MacroPad");
 }
 
+async function ensureUnlocked(onWait) {
+  await cmd({ cmd:"unlock" });
+  await waitStatus(["unlocked"], 35000, onWait || (() => busy("On the MacroPad: HOLD the knob to allow (click it to deny).")));
+}
+
 async function connect() {
   try {
     dev = await navigator.bluetooth.requestDevice({ filters:[{ namePrefix:"De-socko" }], optionalServices:[SVC] });
@@ -261,16 +380,14 @@ async function connect() {
     const gatt = await dev.gatt.connect();
     const svc = await gatt.getPrimaryService(SVC);
     for (const [k, u] of Object.entries(UUID)) chr[k] = await svc.getCharacteristic(u);
-    const info = await readJson(chr.info);
-    $("devInfo").textContent = `${info.name} · firmware ${info.fw}`;
-
+    info = await readJson(chr.info);
+    $("devInfo").textContent = `${info.name} · firmware ${info.fw}${info.chip ? " · " + info.chip : ""}`;
     busy("Pairing… accept any pairing request, then hold the knob on the MacroPad to allow setup.");
-    await cmd({ cmd:"unlock" });   // first encrypted write may trigger the OS pairing prompt
     pill("Hold the knob", "warn");
-    await waitStatus(["unlocked"], 35000, () =>
-      busy("On the MacroPad: HOLD the knob to allow (click it to deny)."));
+    await ensureUnlocked();
     pill("Connected", "ok");
     await download();
+    refreshStatus();
   } catch (e) {
     busy(null);
     if (e.name !== "NotFoundError") alert("Couldn't connect: " + e.message);
@@ -287,34 +404,39 @@ async function download() {
   for (let i = 0, off = 0; off < s.size; i++, off += s.chunk) {
     await cmd({ cmd:"chunk", i });
     const dv = await chr.data.readValue();
-    const part = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-    bytes.set(part, off);
+    bytes.set(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength), off);
   }
   loadConfig(JSON.parse(dec.decode(bytes)));
   busy(null);
+}
+
+async function sendBytes(data, progress) {
+  await cmd({ cmd:"put", size:data.length });
+  const s = await status();
+  if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
+  for (let off = 0; off < data.length; off += CHUNK) {
+    if (progress) progress(off / data.length);
+    await chr.data.writeValueWithResponse(data.slice(off, off + CHUNK));
+  }
 }
 
 async function upload() {
   if (!chr.ctrl) return alert("Connect to the MacroPad first.");
   const problem = validate();
   if (problem) return alert(problem);
-  const data = enc.encode(JSON.stringify(config));
   try {
     busy("Saving…");
-    await cmd({ cmd:"unlock" });
-    await waitStatus(["unlocked"], 35000, () => busy("Session expired — HOLD the knob to allow again."));
-    await cmd({ cmd:"put", size:data.length });
-    let s = await status();
-    if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
-    for (let off = 0; off < data.length; off += CHUNK) {
-      busy(`Saving… ${Math.round(off / data.length * 100)}%`);
-      await chr.data.writeValueWithResponse(data.slice(off, off + CHUNK));
-    }
+    await ensureUnlocked(() => busy("Session expired — HOLD the knob to allow again."));
+    await sendBytes(enc.encode(JSON.stringify(config)), p => busy(`Saving… ${Math.round(p * 100)}%`));
     await cmd({ cmd:"commit" });
-    await waitStatus(["ok"], 15000);
+    const s = await waitStatus(["ok"], 15000);
     dirty = false; $("btnSave").textContent = "Save to MacroPad";
+    const keepL = layerIdx, keepF = folderIdx;
     await download();   // reload so secrets show as masked again
+    layerIdx = Math.min(keepL, config.layers.length - 1); folderIdx = Math.min(keepF, Math.max(0, config.menu.length - 1));
+    renderAll();
     pill("Saved ✓", "ok"); setTimeout(() => pill("Connected", "ok"), 2500);
+    if (s.msg && /restart/i.test(s.msg) && confirm(s.msg + "\n\nRestart now?")) simple("reboot", "Restarting…");
   } catch (e) { busy(null); alert("Save failed: " + e.message); }
 }
 
@@ -323,13 +445,25 @@ async function simple(c, text, confirmText) {
   if (confirmText && !confirm(confirmText)) return;
   try {
     busy(text);
-    await cmd({ cmd:"unlock" });
-    await waitStatus(["unlocked"], 35000, () => busy("HOLD the knob on the MacroPad to allow."));
+    await ensureUnlocked(() => busy("HOLD the knob on the MacroPad to allow."));
     await cmd({ cmd:c });
-    if (c === "reboot") { busy(null); return; }
+    if (c === "reboot") { busy(null); pill("Restarting…", "warn"); return; }
     await waitStatus(["ok"], 15000);
     await download();
   } catch (e) { busy(null); alert(e.message); }
+}
+
+async function refreshStatus() {
+  if (!chr.ctrl) return;
+  try {
+    await cmd({ cmd:"device" });
+    const s = await status();
+    const kv = $("statusKv"); kv.innerHTML = "";
+    const rows = [["Paired devices", `${s.hosts} (typing to H${s.active})`], ["Wi-Fi", s.wifi],
+                  ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
+    for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
+      a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
+  } catch { /* status is optional */ }
 }
 
 function onDisconnected() { chr = {}; pill("Disconnected", "bad"); busy(null); }
@@ -340,29 +474,46 @@ function disconnect() {
 
 // ---------- Config model ----------
 function loadConfig(c) {
+  c.keyCount = c.keyCount === 6 ? 6 : 12;
   c.layers = (c.layers || []).slice(0, MAX_LAYERS);
   if (!c.layers.length) c.layers.push({ name:"LAYER", color:"#3B82F6", keys:[] });
   for (const L of c.layers) { L.keys = L.keys || []; while (L.keys.length < NKEYS) L.keys.push(defaultKey()); }
+  c.menu = (c.menu || []).slice(0, MAX_FOLDERS);
+  for (const F of c.menu) F.items = (F.items || []).slice(0, MAX_ITEMS);
+  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"layer", reverse:false }, c.knob);
+  c.display = Object.assign({ type:"ssd1306", addr:60, rotate:0 }, c.display);
+  c.bridge = Object.assign({ type:"none", rx:36, tx:5, baud:115200 }, c.bridge);
   c.wifi = (c.wifi || []).slice(0, MAX_WIFI);
   c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };
-  config = c; layerIdx = 0; keyIdx = 0; dirty = false;
+  config = c; layerIdx = 0; keyIdx = 0; folderIdx = 0; itemIdx = -1; editing = "key"; dirty = false;
   $("editor").classList.remove("hide"); $("saveBar").classList.remove("hide");
   renderAll();
 }
 
+function checkAction(k, where) {
+  if (k.a === "combo" && !k.k) return `${where}: choose a key.`;
+  if ((k.a === "text" || k.a === "run") && !k.t) return `${where}: text is empty.`;
+  if (k.a === "ai" && !k.t) return `${where}: the AI prompt is empty.`;
+  return null;
+}
+
 function validate() {
-  for (const [li, L] of config.layers.entries())
-    for (const [ki, k] of L.keys.entries()) {
-      const where = `Layer "${L.name}", key ${ki + 1}`;
-      if (k.a === "combo" && !k.k) return `${where}: choose a key.`;
-      if ((k.a === "text" || k.a === "run") && !k.t) return `${where}: text is empty.`;
+  for (const L of config.layers)
+    for (const [i, k] of L.keys.entries()) { const p = checkAction(k, `Layer "${L.name}", key ${i + 1}`); if (p) return p; }
+  for (const F of config.menu) {
+    for (const [i, k] of F.items.entries()) {
+      if (k.a === "none") return `Menu "${F.name}", item ${i + 1}: choose what it does (or delete it).`;
+      const p = checkAction(k, `Menu "${F.name}", item ${i + 1}`); if (p) return p;
     }
+  }
+  if (config.knob.click !== "menu" && config.knob.hold !== "menu") return "The knob menu must stay on click or hold.";
+  if (["ch9350","uart_hid"].includes(config.bridge.type) && config.bridge.rx === config.bridge.tx) return "Adapter RX and TX must be different pins.";
   if (config.ai.url && !config.ai.url.startsWith("https://")) return "AI URL must start with https://";
   return null;
 }
 
 // ---------- Rendering ----------
-function renderAll() { renderTabs(); renderLayer(); renderKeyEditor(); renderWifi(); renderAi(); }
+function renderAll() { renderTabs(); renderLayer(); renderMenu(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); }
 
 function renderTabs() {
   const t = $("tabs"); t.innerHTML = "";
@@ -370,44 +521,114 @@ function renderTabs() {
     const b = document.createElement("button");
     b.className = "tab" + (i === layerIdx ? " active" : "");
     b.textContent = L.name || `Layer ${i + 1}`;
-    b.onclick = () => { layerIdx = i; keyIdx = 0; renderAll(); };
+    b.onclick = () => { layerIdx = i; keyIdx = 0; editing = "key"; renderAll(); };
     t.appendChild(b);
   });
   $("btnAddLayer").disabled = config.layers.length >= MAX_LAYERS;
   $("btnDelLayer").disabled = config.layers.length <= 1;
 }
 
+function actSummary(k) { return k.a === "none" ? "—" : (k.tag || "?"); }
+
 function renderLayer() {
   const L = config.layers[layerIdx];
   $("layerName").value = L.name; $("layerColor").value = (L.color || "#ffffff").toLowerCase();
-  const g = $("grid"); g.innerHTML = "";
-  L.keys.forEach((k, i) => {
+  const g = $("grid"); g.innerHTML = ""; g.classList.toggle("g6", keyCount() === 6);
+  for (let n = 0; n < keyCount(); n++) {
+    const i = keyIndex(n), k = L.keys[i];
     const b = document.createElement("button");
-    b.className = "key" + (i === keyIdx ? " sel" : "") + (k.a === "none" ? " empty" : "");
+    b.className = "key" + (editing === "key" && i === keyIdx ? " sel" : "") + (k.a === "none" ? " empty" : "");
     b.innerHTML = `<b></b><span></span>`;
-    b.querySelector("b").textContent = k.a === "none" ? "—" : (k.tag || "?");
-    b.querySelector("span").textContent = k.label || `Key ${i + 1}`;
-    b.onclick = () => { keyIdx = i; renderLayer(); renderKeyEditor(); $("keyEditor").scrollIntoView({ behavior:"smooth", block:"start" }); };
+    b.querySelector("b").textContent = actSummary(k);
+    b.querySelector("span").textContent = k.label || `Key ${n + 1}`;
+    b.onclick = () => { editing = "key"; keyIdx = i; renderLayer(); renderMenu(); renderEditor(); scrollToEditor(); };
     g.appendChild(b);
+  }
+}
+
+function renderMenu() {
+  const t = $("folderTabs"); t.innerHTML = "";
+  config.menu.forEach((F, i) => {
+    const b = document.createElement("button");
+    b.className = "tab" + (i === folderIdx ? " active" : "");
+    b.textContent = F.name || `Folder ${i + 1}`;
+    b.onclick = () => { folderIdx = i; itemIdx = -1; if (editing === "item") editing = "key"; renderMenu(); renderEditor(); renderLayer(); };
+    t.appendChild(b);
+  });
+  const F = config.menu[folderIdx];
+  $("folderName").disabled = !F; $("btnDelFolder").disabled = !F; $("btnAddItem").disabled = !F || F.items.length >= MAX_ITEMS;
+  $("btnAddFolder").disabled = config.menu.length >= MAX_FOLDERS;
+  $("folderName").value = F ? F.name : "";
+  const list = $("itemList"); list.innerHTML = "";
+  if (!F) { list.innerHTML = `<p class="muted">No folders yet — tap “+ Folder”.</p>`; return; }
+  if (!F.items.length) list.innerHTML = `<p class="muted">Empty folder — tap “+ Add action”.</p>`;
+  F.items.forEach((it, i) => {
+    const row = document.createElement("div");
+    row.className = "item" + (editing === "item" && i === itemIdx ? " sel" : "");
+    row.innerHTML = `<span class="name"></span><span class="kind"></span><button title="Move up">↑</button><button title="Move down">↓</button><button class="danger" title="Delete">✕</button>`;
+    row.querySelector(".name").textContent = it.label || "(no name)";
+    row.querySelector(".kind").textContent = ACT_NAMES[it.a] || it.a;
+    const [up, down, del] = row.querySelectorAll("button");
+    row.onclick = () => { editing = "item"; itemIdx = i; renderMenu(); renderLayer(); renderEditor(); scrollToEditor(); };
+    up.onclick = e => { e.stopPropagation(); if (i > 0) { [F.items[i-1], F.items[i]] = [F.items[i], F.items[i-1]]; itemIdx = i - 1; markDirty(); renderMenu(); } };
+    down.onclick = e => { e.stopPropagation(); if (i < F.items.length - 1) { [F.items[i+1], F.items[i]] = [F.items[i], F.items[i+1]]; itemIdx = i + 1; markDirty(); renderMenu(); } };
+    del.onclick = e => { e.stopPropagation(); F.items.splice(i, 1); if (editing === "item") { editing = "key"; itemIdx = -1; } markDirty(); renderMenu(); renderEditor(); };
+    list.appendChild(row);
   });
 }
 
-function renderKeyEditor() {
-  const k = config.layers[layerIdx].keys[keyIdx];
-  $("keyTitle").textContent = `Key ${keyIdx + 1}`;
+function scrollToEditor() { $("actionEditor").scrollIntoView({ behavior:"smooth", block:"start" }); }
+
+function target() {
+  if (editing === "item") { const F = config.menu[folderIdx]; if (F && F.items[itemIdx]) return F.items[itemIdx]; editing = "key"; }
+  return config.layers[layerIdx].keys[keyIdx];
+}
+
+function renderEditor() {
+  const k = target(), isItem = editing === "item";
+  $("editTitle").textContent = isItem ? `Menu action: ${config.menu[folderIdx].name} › ${k.label || "(no name)"}`
+    : `Key ${keyCount() === 6 ? [0,1,2,4,5,6].indexOf(keyIdx) + 1 : keyIdx + 1} · layer ${config.layers[layerIdx].name}`;
   $("act").value = k.a;
-  $("fCombo").classList.toggle("hide", k.a !== "combo");
-  $("fText").classList.toggle("hide", !["text","run","ai"].includes(k.a));
-  $("fMedia").classList.toggle("hide", k.a !== "media");
+  $("act").querySelector('option[value="none"]').disabled = isItem;
+  const show = (id, on) => $(id).classList.toggle("hide", !on);
+  show("fCombo", k.a === "combo"); show("fText", ["text","run","ai"].includes(k.a)); show("fMedia", k.a === "media");
+  show("fMouse", k.a === "mouse"); show("fLayer", k.a === "layer"); show("fHost", k.a === "host"); show("tagBox", !isItem);
   const mods = (k.m || "").split("+");
   document.querySelectorAll("[data-mod]").forEach(cb => cb.checked = mods.includes(cb.dataset.mod));
   $("keyName").value = k.a === "combo" ? (k.k || "") : "";
   $("mediaName").value = k.a === "media" ? (k.k || "play") : "play";
+  $("mouseName").value = k.a === "mouse" ? (k.k || "left") : "left";
+  $("layerTarget").value = k.a === "layer" ? (k.k || "next") : "next";
+  $("hostTarget").value = k.a === "host" ? (k.k || "next") : "next";
   $("text").value = k.t || "";
   $("textLabel").textContent = k.a === "run" ? "Command to run" : k.a === "ai" ? "Prompt" : "Text to type";
-  $("textHint").textContent = k.a === "run" ? "Typed into the Win+R box. End with a new line to press Enter (e.g. mstsc)."
+  $("textHint").textContent = k.a === "run" ? "Typed into the Win+R box. End with a new line to press Enter (e.g. cmd /k ipconfig /all)."
     : k.a === "ai" ? "Sent to your AI provider; the reply is typed where your cursor is. Click the knob to stop it." : "Uses a US keyboard layout on the computer.";
   $("tag").value = k.tag || ""; $("label").value = k.label || "";
+}
+
+function renderKnob() {
+  $("knobTurn").value = config.knob.turn; $("knobClick").value = config.knob.click;
+  $("knobHold").value = config.knob.hold; $("knobReverse").checked = !!config.knob.reverse;
+}
+
+function renderHardware() {
+  $("keyCount").value = String(keyCount());
+  $("dispType").value = config.display.type; $("dispAddr").value = String(config.display.addr); $("dispRot").value = String(config.display.rotate);
+  const nativeOpt = $("usbType").querySelector('option[value="native"]');
+  const native = !!(info && info.usbHost);
+  nativeOpt.disabled = !native; nativeOpt.textContent = native ? "This board's own USB host port" : "This board's own USB host port (not on this board)";
+  $("usbType").value = config.bridge.type;
+  const extra = keyCount() === 6 ? [27, 14] : [];
+  const fill = (sel, pins, val) => { sel.innerHTML = [...pins, ...extra].map(p => `<option value="${p}">GPIO ${p}</option>`).join(""); sel.value = String(val); };
+  fill($("usbRx"), info?.rxPins || DEFAULT_RX, config.bridge.rx);
+  fill($("usbTx"), info?.txPins || DEFAULT_TX, config.bridge.tx);
+  $("usbBaud").value = String(config.bridge.baud);
+  const t = config.bridge.type;
+  $("usbPins").classList.toggle("hide", !["ch9350","uart_hid"].includes(t));
+  $("usbHint").textContent = t === "ch9350" ? "Wire: module TX → ESP32 RX pin, module RX → ESP32 TX pin, GND → GND, 5 V → 5 V. If the module runs on 5 V, put a 1 kΩ/2 kΩ divider on its TX line. Best set the module to state 3 (S0/S1 pins); the factory state also works."
+    : t === "uart_hid" ? "Any USB-host board can send frames: 0xFD, type (1 keyboard, 2 mouse, 3 media), length, data, 8-bit sum of type+length+data. See the README."
+    : t === "native" ? "Uses the chip's own USB port as a host. Only on ESP32-S2/S3 boards." : "No adapter. The MacroPad's own keys, knob and mouse actions still work.";
 }
 
 function renderWifi() {
@@ -435,35 +656,75 @@ function renderAi() {
 }
 
 // ---------- Editor events ----------
-function currentKey() { return config.layers[layerIdx].keys[keyIdx]; }
-function updateKey(fn) { fn(currentKey()); markDirty(); renderLayer(); }
+function updateTarget(fn) { fn(target()); markDirty(); renderLayer(); renderMenu(); }
 
-$("act").onchange = e => updateKey(k => {
-  const a = e.target.value;
+$("act").onchange = e => updateTarget(k => {
   for (const f of ["m","k","t"]) delete k[f];
-  k.a = a;
-  if (a === "media") k.k = "play";
-  renderKeyEditor();
+  k.a = e.target.value;
+  if (k.a === "media") k.k = "play";
+  if (k.a === "mouse") k.k = "left";
+  if (k.a === "layer" || k.a === "host") k.k = "next";
+  renderEditor();
 });
-document.querySelectorAll("[data-mod]").forEach(cb => cb.onchange = () => updateKey(k => {
+document.querySelectorAll("[data-mod]").forEach(cb => cb.onchange = () => updateTarget(k => {
   k.m = [...document.querySelectorAll("[data-mod]")].filter(c => c.checked).map(c => c.dataset.mod).join("+");
 }));
-$("keyName").onchange = e => updateKey(k => k.k = e.target.value);
-$("mediaName").onchange = e => updateKey(k => k.k = e.target.value);
-$("text").oninput = e => updateKey(k => k.t = e.target.value);
-$("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateKey(k => k.tag = e.target.value); };
-$("label").oninput = e => updateKey(k => k.label = e.target.value);
+$("keyName").onchange = e => updateTarget(k => k.k = e.target.value);
+$("mediaName").onchange = e => updateTarget(k => k.k = e.target.value);
+$("mouseName").onchange = e => updateTarget(k => k.k = e.target.value);
+$("layerTarget").onchange = e => updateTarget(k => k.k = e.target.value);
+$("hostTarget").onchange = e => updateTarget(k => k.k = e.target.value);
+$("text").oninput = e => updateTarget(k => k.t = e.target.value);
+$("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateTarget(k => k.tag = e.target.value); };
+$("label").oninput = e => updateTarget(k => k.label = e.target.value);
 
 $("layerName").oninput = e => { config.layers[layerIdx].name = e.target.value.toUpperCase(); e.target.value = config.layers[layerIdx].name; markDirty(); renderTabs(); };
 $("layerColor").oninput = e => { config.layers[layerIdx].color = e.target.value.toUpperCase(); markDirty(); };
 $("btnAddLayer").onclick = () => {
   config.layers.push({ name:`LAYER${config.layers.length + 1}`, color:"#22C55E", keys:Array.from({ length:NKEYS }, defaultKey) });
-  layerIdx = config.layers.length - 1; keyIdx = 0; markDirty(); renderAll();
+  layerIdx = config.layers.length - 1; keyIdx = 0; editing = "key"; markDirty(); renderAll();
 };
 $("btnDelLayer").onclick = () => {
   if (!confirm(`Delete layer "${config.layers[layerIdx].name}"?`)) return;
-  config.layers.splice(layerIdx, 1); layerIdx = 0; keyIdx = 0; markDirty(); renderAll();
+  config.layers.splice(layerIdx, 1); layerIdx = 0; keyIdx = 0; editing = "key"; markDirty(); renderAll();
 };
+
+$("folderName").oninput = e => { const F = config.menu[folderIdx]; if (F) { F.name = e.target.value; markDirty(); renderMenu(); $("folderName").focus(); } };
+$("btnAddFolder").onclick = () => {
+  config.menu.push({ name:`Folder ${config.menu.length + 1}`, items:[] });
+  folderIdx = config.menu.length - 1; itemIdx = -1; markDirty(); renderMenu();
+};
+$("btnDelFolder").onclick = () => {
+  const F = config.menu[folderIdx]; if (!F || !confirm(`Delete folder "${F.name}" and its ${F.items.length} actions?`)) return;
+  config.menu.splice(folderIdx, 1); folderIdx = 0; itemIdx = -1; if (editing === "item") editing = "key";
+  markDirty(); renderMenu(); renderEditor();
+};
+$("btnAddItem").onclick = () => {
+  const F = config.menu[folderIdx]; if (!F || F.items.length >= MAX_ITEMS) return;
+  F.items.push({ a:"combo", m:"ctrl", k:"c", label:"New action" });
+  editing = "item"; itemIdx = F.items.length - 1; markDirty(); renderMenu(); renderLayer(); renderEditor(); scrollToEditor();
+};
+
+for (const [id, field] of [["knobTurn","turn"],["knobClick","click"],["knobHold","hold"]])
+  $(id).onchange = e => { config.knob[field] = e.target.value; markDirty(); };
+$("knobReverse").onchange = e => { config.knob.reverse = e.target.checked; markDirty(); };
+
+$("keyCount").onchange = e => {
+  config.keyCount = parseInt(e.target.value); keyIdx = keyIndex(0); editing = "key";
+  if (keyCount() === 12 && [27,14].includes(config.bridge.rx)) config.bridge.rx = 36;
+  if (keyCount() === 12 && [27,14].includes(config.bridge.tx)) config.bridge.tx = 5;
+  markDirty(); renderLayer(); renderEditor(); renderHardware();
+};
+$("dispType").onchange = e => { config.display.type = e.target.value; markDirty(); };
+$("dispAddr").onchange = e => { config.display.addr = parseInt(e.target.value); markDirty(); };
+$("dispRot").onchange = e => { config.display.rotate = parseInt(e.target.value); markDirty(); };
+$("usbType").onchange = e => { config.bridge.type = e.target.value; markDirty(); renderHardware(); };
+$("usbRx").onchange = e => { config.bridge.rx = parseInt(e.target.value); markDirty(); };
+$("usbTx").onchange = e => { config.bridge.tx = parseInt(e.target.value); markDirty(); };
+$("usbBaud").onchange = e => { config.bridge.baud = parseInt(e.target.value); markDirty(); };
+$("btnStatus").onclick = refreshStatus;
+$("statusBox").ontoggle = e => { if (e.target.open) refreshStatus(); };
+
 $("btnAddWifi").onclick = () => { config.wifi.push({ ssid:"", pass:"" }); markDirty(); renderWifi(); };
 $("aiProvider").onchange = e => {
   const p = AI_PRESETS[e.target.value];
@@ -478,14 +739,6 @@ $("aiNewline").onchange = e => { config.ai.newline = e.target.value; markDirty()
 $("aiMax").oninput = e => { config.ai.maxChars = parseInt(e.target.value) || 1500; markDirty(); };
 
 // ---------- Ask AI ----------
-async function sendBytes(data) {
-  await cmd({ cmd:"put", size:data.length });
-  const s = await status();
-  if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
-  for (let off = 0; off < data.length; off += CHUNK)
-    await chr.data.writeValueWithResponse(data.slice(off, off + CHUNK));
-}
-
 async function ask() {
   if (!chr.ctrl) return alert("Connect to the MacroPad first.");
   const q = $("askText").value.trim();
@@ -495,13 +748,12 @@ async function ask() {
   $("btnAsk").disabled = true;
   try {
     st.textContent = "Checking…";
-    await cmd({ cmd:"unlock" });
-    await waitStatus(["unlocked"], 35000, () => st.textContent = "Hold the knob on the MacroPad to allow…");
+    await ensureUnlocked(() => st.textContent = "Hold the knob on the MacroPad to allow…");
     await sendBytes(enc.encode(q));
     await cmd({ cmd:"ask" });
     $("btnAskStop").classList.remove("hide");
     st.textContent = "Thinking… the answer will be typed on your PC";
-    const s = await waitStatus(["ok"], 180000, () => {});
+    const s = await waitStatus(["ok"], 180000);
     st.textContent = "✓ " + (s.msg || "Done");
   } catch (e) {
     st.textContent = "✗ " + e.message;
@@ -528,15 +780,14 @@ $("fileInput").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const c = JSON.parse(await f.text());
-    // keep secrets already on the device
-    (c.wifi || []).forEach(w => { if (!w.pass) w.pass = MASK; });
+    (c.wifi || []).forEach(w => { if (!w.pass) w.pass = MASK; });   // keep secrets already on the device
     if (c.ai && !c.ai.key) c.ai.key = MASK;
     loadConfig(c); markDirty();
     alert(chr.ctrl ? "Backup loaded. Tap 'Save to MacroPad' to apply it." : "Backup opened for editing. Connect to the MacroPad, then save.");
   } catch (err) { alert("Not a valid backup file: " + err.message); }
   e.target.value = "";
 };
-$("btnReset").onclick = () => simple("reset", "Restoring defaults…", "Erase all keys, Wi-Fi and AI settings on the MacroPad?");
+$("btnReset").onclick = () => simple("reset", "Restoring defaults…", "Erase all keys, menu, Wi-Fi and AI settings on the MacroPad?");
 $("btnReboot").onclick = () => simple("reboot", "Restarting…");
 $("btnSave").onclick = upload;
 $("btnConnect").onclick = connect;

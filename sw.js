@@ -1,5 +1,5 @@
 // Offline cache for the setup page (network-first, so updates show up immediately when online)
-const CACHE = "macropad-setup-v1";
+const CACHE = "macropad-setup-v2";
 const FILES = ["./", "index.html", "manifest.json", "icon.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
