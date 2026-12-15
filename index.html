@@ -223,6 +223,7 @@ summary{cursor:pointer;font-weight:600}
         <div><label>Keys fitted</label><select id="keyCount">
           <option value="12">12 keys (3 × 4)</option><option value="6">6 keys (2 × 3)</option></select></div>
         <div><label>Display</label><select id="dispType">
+          <option value="auto">Automatic — detect the screen (recommended)</option>
           <option value="ssd1306">0.96" SSD1306 (128×64)</option>
           <option value="sh1106">1.3" SH1106 (128×64)</option>
           <option value="ssd1309">1.54" / 2.42" SSD1309 (128×64)</option>
@@ -236,7 +237,7 @@ summary{cursor:pointer;font-weight:600}
         <div><label>Display rotation</label><select id="dispRot">
           <option value="0">Normal</option><option value="180">Upside down</option></select></div>
       </div>
-      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA 21, SCL 22). Display and adapter changes apply after a restart.</p>
+      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA 21, SCL 22). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
 
       <details id="usbBox">
         <summary>USB keyboard &amp; mouse adapter</summary>
@@ -486,7 +487,7 @@ async function refreshStatus() {
     const s = await status();
     const kv = $("statusKv"); kv.innerHTML = "";
     const rows = [["Paired devices", `${s.hosts} (typing to H${s.active})`], ["Wi-Fi", s.wifi],
-                  ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
+                  ["Display", s.display], ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
   } catch { /* status is optional */ }
@@ -507,7 +508,7 @@ function loadConfig(c) {
   c.menu = (c.menu || []).slice(0, MAX_FOLDERS);
   for (const F of c.menu) F.items = (F.items || []).slice(0, MAX_ITEMS);
   c.knob = Object.assign({ turn:"volume", click:"menu", hold:"layer", reverse:false }, c.knob);
-  c.display = Object.assign({ type:"ssd1306", addr:60, rotate:0 }, c.display);
+  c.display = Object.assign({ type:"auto", addr:60, rotate:0 }, c.display);
   c.bridge = Object.assign({ type:"none", rx:36, tx:5, baud:115200 }, c.bridge);
   c.wifi = (c.wifi || []).slice(0, MAX_WIFI);
   c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };

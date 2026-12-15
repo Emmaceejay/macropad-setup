@@ -1,1 +1,1 @@
-{"version":"0.6.1","url":"firmware/macropad-0.6.1.bin","size":1664768,"sha256":"830357039b98bfb90c28126434de163257a06adaaee84359e0972d0448bc5110","notes":"Adds the 1.5-inch SH1107 128x128 OLED (GME128128-01-IIC) with the correct set-up, plus options for other SH1107 boards."}
+{"version":"0.6.2","url":"firmware/macropad-0.6.2.bin","size":1665888,"sha256":"bc93a02737baee75e8cdf224a4a986eaaa00743d7d1b32de9d2ca9088c6b79c0","notes":"Automatic screen detection: 1.5-inch SH1107 (GME128128-01-IIC), 1.3-inch SH1106 and 0.96-inch SSD1306 screens are recognised by themselves."}
