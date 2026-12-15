@@ -295,6 +295,22 @@ summary{cursor:pointer;font-weight:600}
       <p class="muted">The key is stored only on the MacroPad and is never shown again. Use a key with a spending limit.</p>
     </section>
 
+    <section id="fwBox">
+      <h2>Firmware update</h2>
+      <div id="fwRolled" class="banner warn hide">The last update failed to start, so the MacroPad went back to the previous version automatically.</div>
+      <div class="kv"><span>Installed</span><span id="fwInstalled">–</span><span>Latest</span><span id="fwLatest">checking…</span></div>
+      <p class="muted" id="fwNotes"></p>
+      <div class="row" style="margin-top:10px">
+        <button id="btnFwWifi" class="primary">Update over Wi-Fi (fast)</button>
+        <button id="btnFwBle">Update over Bluetooth</button>
+      </div>
+      <details style="margin-top:10px"><summary>Install a .bin file</summary>
+        <p class="muted">For custom builds: choose the app firmware file (<code>firmware.bin</code>, not the "full" file). It is sent over Bluetooth.</p>
+        <button id="btnFwFile">Choose firmware file…</button>
+      </details>
+      <p class="muted">Your keys, menu, Wi-Fi and pairing are kept. If a new version fails to start, the MacroPad goes back to the previous one by itself.</p>
+    </section>
+
     <section>
       <h2>Backup &amp; device</h2>
       <div class="row">
@@ -315,6 +331,7 @@ summary{cursor:pointer;font-weight:600}
 
 <div id="overlay" class="hide"><div class="box"><div class="spin"></div><div id="overlayText"></div></div></div>
 <input type="file" id="fileInput" accept=".json,application/json" class="hide">
+<input type="file" id="fwFileInput" accept=".bin,application/octet-stream" class="hide">
 
 <script>
 "use strict";
@@ -348,7 +365,7 @@ let editing = "key";   // "key" (layer key) or "item" (menu action)
 
 // ---------- UI helpers ----------
 function pill(text, cls = "") { const p = $("pill"); p.textContent = text; p.className = "pill " + cls; }
-function busy(text) { $("overlayText").textContent = text; $("overlay").classList.toggle("hide", !text); }
+function busy(text) { $("overlayText").innerText = text || ""; $("overlay").classList.toggle("hide", !text); }
 function markDirty() { dirty = true; $("btnSave").textContent = "Save to MacroPad •"; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function defaultKey() { return { a:"none", tag:"", label:"" }; }
@@ -394,6 +411,7 @@ async function connect() {
     pill("Connected", "ok");
     await download();
     refreshStatus();
+    loadManifest();
   } catch (e) {
     busy(null);
     if (e.name !== "NotFoundError") alert("Couldn't connect: " + e.message);
@@ -472,7 +490,7 @@ async function refreshStatus() {
   } catch { /* status is optional */ }
 }
 
-function onDisconnected() { chr = {}; pill("Disconnected", "bad"); busy(null); }
+function onDisconnected() { chr = {}; pill("Disconnected", "bad"); busy(null); renderFirmware(); }
 function disconnect() {
   if (dev?.gatt?.connected) { cmd({ cmd:"lock" }).catch(()=>{}).finally(() => dev.gatt.disconnect()); }
   chr = {}; pill("Not connected");
@@ -773,6 +791,113 @@ async function ask() {
 }
 $("btnAsk").onclick = ask;
 $("btnAskStop").onclick = () => cmd({ cmd:"ai_cancel" }).catch(() => {});
+
+// ---------- Firmware update ----------
+let manifest = null;
+function verNum(v) { return String(v || "0").replace(/[^0-9.].*$/, "").split(".").map(n => parseInt(n) || 0); }
+function isNewer(a, b) { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
+async function sha256hex(buf) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join(""); }
+
+async function loadManifest() {
+  try { const r = await fetch("firmware/manifest.json", { cache:"no-store" }); if (r.ok) manifest = await r.json(); } catch { manifest = null; }
+  renderFirmware();
+}
+
+function renderFirmware() {
+  const inst = info?.fw || "–";
+  $("fwInstalled").textContent = inst;
+  $("fwRolled").classList.toggle("hide", !info?.rolledBack);
+  if (!manifest) { $("fwLatest").textContent = "can't check (offline?)"; $("fwNotes").textContent = ""; }
+  else {
+    const upd = info && isNewer(manifest.version, info.fw);
+    $("fwLatest").textContent = manifest.version + (info ? (upd ? " — update available" : " — up to date") : "");
+    $("fwNotes").textContent = manifest.notes || "";
+  }
+  const can = !!(chr.ctrl && manifest && info && isNewer(manifest.version, info.fw));
+  $("btnFwWifi").disabled = !can; $("btnFwBle").disabled = !can; $("btnFwFile").disabled = !chr.ctrl;
+}
+
+function afterUpdate() {
+  busy(null);
+  pill("Restarting…", "warn");
+  alert("Update installed. The MacroPad is restarting — wait about 15 seconds, then tap Connect again.");
+}
+
+async function updateWifi() {
+  if (!confirm(`Install firmware ${manifest.version} over Wi-Fi?`)) return;
+  try {
+    busy("Starting update…");
+    await ensureUnlocked();
+    await cmd({ cmd:"ota_url", url:new URL(manifest.url, location.href).href, size:manifest.size, sha256:manifest.sha256 });
+    let s = await status();
+    if (s.state === "error") throw new Error(s.msg);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 300000) {
+      await sleep(1000);
+      await cmd({ cmd:"ota_status" });
+      s = await status();
+      if (s.state === "error") throw new Error(s.msg);
+      if (s.state === "ok") return afterUpdate();
+      busy(`Downloading update on the MacroPad… ${s.pct ?? 0}%`);
+    }
+    throw new Error("Timed out");
+  } catch (e) {
+    busy(null);
+    if (!chr.ctrl) return afterUpdate();   // it restarted before we read the final status
+    alert("Update failed: " + e.message + (/(Wi-Fi)/.test(e.message) ? "\n\nTry 'Update over Bluetooth' instead." : ""));
+  }
+}
+
+async function updateBle(buf, label) {
+  const sha = await sha256hex(buf);
+  const data = new Uint8Array(buf);
+  try {
+    busy("Starting update…");
+    await ensureUnlocked();
+    await cmd({ cmd:"ota_begin", size:data.length, sha256:sha });
+    const s = await status();
+    if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
+    const t0 = Date.now();
+    for (let off = 0; off < data.length; off += CHUNK) {
+      await chr.data.writeValueWithResponse(data.slice(off, off + CHUNK));
+      if ((off / CHUNK) % 20 === 0) {
+        const done = off / data.length, secs = (Date.now() - t0) / 1000;
+        const left = done > 0.02 ? Math.round(secs / done - secs) : null;
+        busy(`Sending ${label} over Bluetooth… ${Math.round(done * 100)}%` + (left ? ` (about ${left < 90 ? left + " s" : Math.round(left / 60) + " min"} left)` : "") + "\nKeep this page open and the phone near the MacroPad.");
+      }
+    }
+    busy("Checking the firmware…");
+    await cmd({ cmd:"ota_end" });
+    const r = await status();
+    if (r.state === "error") throw new Error(r.msg);
+    afterUpdate();
+  } catch (e) {
+    busy(null);
+    if (chr.ctrl) cmd({ cmd:"ota_abort" }).catch(() => {});
+    alert("Update failed: " + e.message + "\nThe MacroPad keeps running its current firmware.");
+  }
+}
+
+$("btnFwWifi").onclick = updateWifi;
+$("btnFwBle").onclick = async () => {
+  if (!confirm(`Install firmware ${manifest.version} over Bluetooth? It takes a few minutes.`)) return;
+  try {
+    busy("Fetching firmware…");
+    const r = await fetch(new URL(manifest.url, location.href), { cache:"no-store" });
+    if (!r.ok) throw new Error("download failed");
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength !== manifest.size || await sha256hex(buf) !== manifest.sha256) throw new Error("the downloaded file is damaged");
+    await updateBle(buf, manifest.version);
+  } catch (e) { busy(null); alert("Couldn't get the firmware: " + e.message); }
+};
+$("btnFwFile").onclick = () => $("fwFileInput").click();
+$("fwFileInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const buf = await f.arrayBuffer();
+  if (new Uint8Array(buf)[0] !== 0xE9) return alert("That isn't an ESP32 app firmware file (use firmware.bin, not the full image).");
+  if (!confirm(`Install ${f.name} (${Math.round(buf.byteLength / 1024)} KB) over Bluetooth?`)) return;
+  await updateBle(buf, f.name);
+};
 
 // ---------- Backup / restore ----------
 $("btnBackup").onclick = () => {
