@@ -239,6 +239,16 @@ summary{cursor:pointer;font-weight:600}
       </div>
       <p class="muted">All displays use the same 4 wires (VCC, GND, SDA 21, SCL 22). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
 
+      <details id="bootBox">
+        <summary>Start-up screen</summary>
+        <label class="check"><input type="checkbox" id="bootShow"> Show the brand animation at start-up (about 3 s)</label>
+        <div class="two">
+          <div><label>Title (max 8)</label><input id="bootTitle" maxlength="8"></div>
+          <div><label>Company line (max 25)</label><input id="bootSub" maxlength="25"></div>
+        </div>
+        <label>Tagline (max 25)</label><input id="bootTag" maxlength="25">
+      </details>
+
       <details id="usbBox">
         <summary>USB keyboard &amp; mouse adapter</summary>
         <p class="muted">Plug a wired USB keyboard and mouse into an adapter and the MacroPad passes them to the paired device over Bluetooth.</p>
@@ -510,6 +520,7 @@ function loadConfig(c) {
   c.knob = Object.assign({ turn:"volume", click:"menu", hold:"layer", reverse:false }, c.knob);
   c.display = Object.assign({ type:"auto", addr:60, rotate:0 }, c.display);
   c.bridge = Object.assign({ type:"none", rx:36, tx:5, baud:115200 }, c.bridge);
+  c.boot = Object.assign({ show:true, title:"DSGV", subtitle:"De-socko Global Ventures", tagline:"Smart tech, made simple" }, c.boot);
   c.wifi = (c.wifi || []).slice(0, MAX_WIFI);
   c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };
   config = c; layerIdx = 0; keyIdx = 0; folderIdx = 0; itemIdx = -1; editing = "key"; dirty = false;
@@ -647,6 +658,8 @@ function renderHardware() {
   const nativeOpt = $("usbType").querySelector('option[value="native"]');
   const native = !!(info && info.usbHost);
   nativeOpt.disabled = !native; nativeOpt.textContent = native ? "This board's own USB host port" : "This board's own USB host port (not on this board)";
+  $("bootShow").checked = !!config.boot.show; $("bootTitle").value = config.boot.title;
+  $("bootSub").value = config.boot.subtitle; $("bootTag").value = config.boot.tagline;
   $("usbType").value = config.bridge.type;
   const extra = keyCount() === 6 ? [27, 14] : [];
   const fill = (sel, pins, val) => { sel.innerHTML = [...pins, ...extra].map(p => `<option value="${p}">GPIO ${p}</option>`).join(""); sel.value = String(val); };
@@ -748,6 +761,10 @@ $("keyCount").onchange = e => {
 $("dispType").onchange = e => { config.display.type = e.target.value; markDirty(); };
 $("dispAddr").onchange = e => { config.display.addr = parseInt(e.target.value); markDirty(); };
 $("dispRot").onchange = e => { config.display.rotate = parseInt(e.target.value); markDirty(); };
+$("bootShow").onchange = e => { config.boot.show = e.target.checked; markDirty(); };
+$("bootTitle").oninput = e => { config.boot.title = e.target.value; markDirty(); };
+$("bootSub").oninput = e => { config.boot.subtitle = e.target.value; markDirty(); };
+$("bootTag").oninput = e => { config.boot.tagline = e.target.value; markDirty(); };
 $("usbType").onchange = e => { config.bridge.type = e.target.value; markDirty(); renderHardware(); };
 $("usbRx").onchange = e => { config.bridge.rx = parseInt(e.target.value); markDirty(); };
 $("usbTx").onchange = e => { config.bridge.tx = parseInt(e.target.value); markDirty(); };
