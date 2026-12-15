@@ -115,6 +115,7 @@ summary{cursor:pointer;font-weight:600}
         <button id="btnDelLayer" class="danger">Delete layer</button>
       </div>
       <div class="grid" id="grid"></div>
+      <label class="check"><input type="checkbox" id="rememberLayer"> Remember the layer for each device — switching to your phone brings back its layer (e.g. ANDROID), switching to the PC brings back WORK</label>
     </section>
 
     <section>
@@ -140,7 +141,7 @@ summary{cursor:pointer;font-weight:600}
         <option value="combo">Key / shortcut (e.g. Ctrl+C)</option>
         <option value="text">Type text</option>
         <option value="run">Open with Win+R (Windows Run box)</option>
-        <option value="media">Media / volume key</option>
+        <option value="media">Media / volume / phone button</option>
         <option value="mouse">Mouse click / scroll</option>
         <option value="ai">AI prompt (answer is typed)</option>
         <option value="layer">Switch key layer</option>
@@ -171,12 +172,22 @@ summary{cursor:pointer;font-weight:600}
           </select></div>
       </div>
 
-      <div id="fMedia"><label>Media key</label>
+      <div id="fMedia"><label>Button</label>
         <select id="mediaName">
-          <option value="play">Play / Pause</option><option value="next">Next track</option>
-          <option value="prev">Previous track</option><option value="stop">Stop</option>
-          <option value="mute">Mute</option><option value="volup">Volume up</option>
-          <option value="voldown">Volume down</option>
+          <optgroup label="Media">
+            <option value="play">Play / Pause</option><option value="next">Next track</option>
+            <option value="prev">Previous track</option><option value="rewind">Rewind</option>
+            <option value="ffwd">Fast forward</option><option value="stop">Stop</option>
+          </optgroup>
+          <optgroup label="Volume &amp; screen">
+            <option value="volup">Volume up (also camera shutter on phones)</option><option value="voldown">Volume down</option>
+            <option value="mute">Mute</option><option value="brightup">Brightness up</option><option value="brightdown">Brightness down</option>
+          </optgroup>
+          <optgroup label="Phone / TV / PC buttons">
+            <option value="home">Home (Android)</option><option value="back">Back (Android)</option>
+            <option value="search">Search</option><option value="browser">Web browser</option>
+            <option value="mail">Mail</option><option value="calc">Calculator</option><option value="music">Music app</option>
+          </optgroup>
         </select></div>
 
       <div id="fMouse"><label>Mouse action</label>
@@ -271,7 +282,8 @@ summary{cursor:pointer;font-weight:600}
       <details id="statusBox">
         <summary>Device status</summary>
         <div class="kv" id="statusKv" style="margin-top:8px"></div>
-        <button id="btnStatus" style="margin-top:10px">Refresh</button>
+        <div class="row" style="margin-top:10px"><button id="btnStatus">Refresh</button>
+          <button id="btnForgetLayers">Forget device layers</button></div>
       </details>
     </section>
 
@@ -496,7 +508,8 @@ async function refreshStatus() {
     await cmd({ cmd:"device" });
     const s = await status();
     const kv = $("statusKv"); kv.innerHTML = "";
-    const rows = [["Paired devices", `${s.hosts} (typing to H${s.active})`], ["Wi-Fi", s.wifi],
+    const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
+    const rows = [["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
                   ["Display", s.display], ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
@@ -512,6 +525,7 @@ function disconnect() {
 // ---------- Config model ----------
 function loadConfig(c) {
   c.keyCount = c.keyCount === 6 ? 6 : 12;
+  c.rememberLayer = c.rememberLayer !== false;
   c.layers = (c.layers || []).slice(0, MAX_LAYERS);
   if (!c.layers.length) c.layers.push({ name:"LAYER", color:"#3B82F6", keys:[] });
   for (const L of c.layers) { L.keys = L.keys || []; while (L.keys.length < NKEYS) L.keys.push(defaultKey()); }
@@ -648,6 +662,7 @@ function renderEditor() {
 }
 
 function renderKnob() {
+  $("rememberLayer").checked = config.rememberLayer !== false;
   $("knobTurn").value = config.knob.turn; $("knobClick").value = config.knob.click;
   $("knobHold").value = config.knob.hold; $("knobReverse").checked = !!config.knob.reverse;
 }
@@ -751,6 +766,7 @@ $("btnAddItem").onclick = () => {
 for (const [id, field] of [["knobTurn","turn"],["knobClick","click"],["knobHold","hold"]])
   $(id).onchange = e => { config.knob[field] = e.target.value; markDirty(); };
 $("knobReverse").onchange = e => { config.knob.reverse = e.target.checked; markDirty(); };
+$("rememberLayer").onchange = e => { config.rememberLayer = e.target.checked; markDirty(); };
 
 $("keyCount").onchange = e => {
   config.keyCount = parseInt(e.target.value); keyIdx = keyIndex(0); editing = "key";
@@ -770,6 +786,11 @@ $("usbRx").onchange = e => { config.bridge.rx = parseInt(e.target.value); markDi
 $("usbTx").onchange = e => { config.bridge.tx = parseInt(e.target.value); markDirty(); };
 $("usbBaud").onchange = e => { config.bridge.baud = parseInt(e.target.value); markDirty(); };
 $("btnStatus").onclick = refreshStatus;
+$("btnForgetLayers").onclick = async () => {
+  if (!chr.ctrl || !confirm("Forget which layer each device uses?")) return;
+  try { await ensureUnlocked(); await cmd({ cmd:"forget_layers" }); await waitStatus(["ok"], 5000); refreshStatus(); }
+  catch (e) { alert(e.message); }
+};
 $("statusBox").ontoggle = e => { if (e.target.open) refreshStatus(); };
 
 $("btnAddWifi").onclick = () => { config.wifi.push({ ssid:"", pass:"" }); markDirty(); renderWifi(); };
