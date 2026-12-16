@@ -172,7 +172,8 @@ summary{cursor:pointer;font-weight:600}
         <option value="layer">Put a page on the keys</option>
         <option value="host">Switch device (PC / phone / TV)</option>
         <option value="os">Set this device's system (Windows / Mac / Linux…)</option>
-        <option value="smart">Smart home (Home Assistant / gateway)</option>
+        <option value="ha">Home Assistant device (light, socket, fan, scene…)</option>
+        <option value="smart">MQTT button / switch (gateway, Node-RED)</option>
       </select>
 
       <div id="fCombo">
@@ -235,6 +236,16 @@ summary{cursor:pointer;font-weight:600}
       <div id="fOs"><label>System of the device receiving keystrokes</label>
         <select id="osName"><option value="windows">Windows</option><option value="mac">macOS</option>
           <option value="linux">Linux</option><option value="android">Android</option><option value="ios">iPhone / iPad</option></select></div>
+
+      <div id="fHa">
+        <label>Device</label>
+        <input id="haSearch" placeholder="Search your devices…" autocomplete="off">
+        <select id="haEntity" size="7" style="margin-top:6px"></select>
+        <p class="muted" id="haPickHint"></p>
+        <div id="haSvcBox"><label>When the key is pressed</label>
+          <select id="haSvc"><option value="toggle">Switch on / off (toggle)</option><option value="turn_on">Turn on</option>
+            <option value="turn_off">Turn off</option></select></div>
+      </div>
 
       <div id="fSmart">
         <div class="two">
@@ -358,8 +369,28 @@ summary{cursor:pointer;font-weight:600}
       </details>
     </section>
 
+    <section id="haBox">
+      <h2>Home Assistant</h2>
+      <div id="haOff">
+        <p class="muted">Control your lights, sockets, fans, covers and scenes straight from the keys, with their live on/off state
+          on the screen. You sign in to Home Assistant once — nothing to copy, no automations to make.</p>
+        <label>Home Assistant address</label>
+        <input id="haUrl" maxlength="120" placeholder="http://192.168.1.10:8123">
+        <p class="muted" id="haFound"></p>
+        <div class="row"><button id="btnHaConnect" class="primary">Connect Home Assistant</button></div>
+        <p class="muted">The MacroPad needs Wi-Fi on the same network as Home Assistant (or its remote https:// address).</p>
+      </div>
+      <div id="haOn" class="hide">
+        <p>Connected to <b id="haName"></b> <span class="muted" id="haUrlShow"></span></p>
+        <p class="muted">Status: <span id="haStatus">–</span></p>
+        <p class="muted">Add a key: pick a key or menu action → <b>What it does</b> → <b>Home Assistant device</b>, then choose the device.</p>
+        <div class="row"><button id="btnHaDisconnect" class="danger">Disconnect</button></div>
+      </div>
+    </section>
+
     <section id="smartBox">
-      <h2>Smart home <span class="muted">(MQTT — Home Assistant, De-socko gateway, Node-RED)</span></h2>
+      <h2>MQTT <span class="muted">(De-socko gateway, Node-RED, other MQTT systems)</span></h2>
+      <p class="muted">For Home Assistant you don't need this — use <b>Connect Home Assistant</b> above.</p>
       <label class="check"><input type="checkbox" id="smEnabled"> Connect to my MQTT broker (needs Wi-Fi)</label>
       <div id="smFields">
         <div class="two">
@@ -476,7 +507,10 @@ const KEY_NAMES = [..."abcdefghijklmnopqrstuvwxyz0123456789",
   "f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12",
   "minus","equal","lbracket","rbracket","backslash","semicolon","quote","grave","comma","period","slash"];
 const ACT_NAMES = { none:"Nothing", combo:"Shortcut", text:"Type text", run:"Run", media:"Media",
-                    mouse:"Mouse", ai:"AI", layer:"Page", host:"Device", os:"System", smart:"Smart home" };
+                    mouse:"Mouse", ai:"AI", layer:"Page", host:"Device", os:"System", smart:"MQTT", ha:"Home Assistant" };
+// Home Assistant only gives sign-in codes to a client on the same site as its redirect: this page
+const HA_CLIENT = "https://emmaceejay.github.io/macropad-setup/";
+const HA_RUN_ONCE = ["scene","script","button","input_button","automation"];
 const OS_LABELS = { windows:"Windows", mac:"macOS", linux:"Linux", android:"Android", ios:"iPhone / iPad" };
 const DEFAULT_RX = [36,39,34,35,5,15,4,16], DEFAULT_TX = [5,15,4,16];
 // Classic ESP32 wiring, used when an older firmware doesn't report its pins
@@ -540,8 +574,9 @@ async function connect() {
     // Firmware 0.9.1 restarts when asked for its settings: offer only the update, which fixes it
     if (info.fw === "0.9.1") { recoveryMode(); return; }
     await download();
-    refreshStatus();
+    await refreshStatus();
     loadManifest();
+    if (haSupported() && !config.ha.token) haDiscover();
   } catch (e) {
     busy(null);
     if (e.name !== "NotFoundError") alert("Couldn't connect: " + e.message);
@@ -628,7 +663,7 @@ async function refreshStatus() {
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
     statusError = null;
-    renderDevices(); renderSmartStatus();
+    renderDevices(); renderSmartStatus(); renderHa();
   } catch (e) {
     statusError = e.message || String(e);
     const kv = $("statusKv"); kv.innerHTML = "";
@@ -732,6 +767,7 @@ function loadConfig(c) {
   c.wifi = (c.wifi || []).slice(0, MAX_WIFI);
   c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };
   c.smart = Object.assign({ enabled:false, host:"", port:1883, tls:false, user:"", pass:"", prefix:"dsgv", ha:true, haPrefix:"homeassistant" }, c.smart);
+  c.ha = Object.assign({ url:"", token:"", name:"" }, c.ha);
   config = c; pageIdx = Math.max(0, c.pages.findIndex(P => P.keys)); slotIdx = 0; dirty = false;
   $("editor").classList.remove("hide"); $("saveBar").classList.remove("hide");
   renderAll();
@@ -756,6 +792,7 @@ function checkAction(k, where) {
   if ((k.a === "text" || k.a === "run") && !k.t) return `${where}: text is empty.`;
   if (k.a === "ai" && !k.t) return `${where}: the AI prompt is empty.`;
   if (k.a === "smart" && !SMART_ID.test(k.id || "")) return `${where}: the smart home ID must be 1-24 characters a-z, 0-9 or _.`;
+  if (k.a === "ha" && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(k.e || "")) return `${where}: choose a Home Assistant device.`;
   if (k.a === "layer" && k.k !== "next") {
     const P = config.pages[parseInt(k.k) - 1];
     if (!P || !P.keys) return `${where}: it switches to a page that isn't on the keys.`;
@@ -807,7 +844,7 @@ function remapPages(map) {
 }
 
 // ---------- Rendering ----------
-function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); }
+function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); renderHa(); }
 
 function renderOldFw() {
   const old = fwTooOld();
@@ -939,6 +976,8 @@ function renderEditor() {
   show("fCombo", k.a === "combo"); show("fText", ["text","run","ai"].includes(k.a)); show("fMedia", k.a === "media");
   show("fMouse", k.a === "mouse"); show("fLayer", k.a === "layer"); show("fHost", k.a === "host");
   show("fOs", k.a === "os"); show("fSmart", k.a === "smart"); show("fAdapt", ["combo","run"].includes(k.a));
+  show("fHa", k.a === "ha");
+  if (k.a === "ha") renderHaPicker(k);
   show("tagBox", onKey); show("favBox", k.a !== "none");
   const mods = (k.m || "").split("+");
   document.querySelectorAll("[data-mod]").forEach(cb => cb.checked = mods.includes(cb.dataset.mod));
@@ -1030,13 +1069,14 @@ function renderAi() {
 function updateTarget(fn) { const k = target(); if (!k) return; fn(k); markDirty(); renderPage(); renderFavs(); }
 
 $("act").onchange = e => updateTarget(k => {
-  for (const f of ["m","k","t","nl","id","adapt"]) delete k[f];
+  for (const f of ["m","k","t","nl","id","adapt","e","s"]) delete k[f];
   k.a = e.target.value;
   if (k.a === "media") k.k = "play";
   if (k.a === "mouse") k.k = "left";
   if (k.a === "layer" || k.a === "host") k.k = "next";
   if (k.a === "os") k.k = "windows";
   if (k.a === "smart") { k.k = "button"; k.id = slug(k.label); }   // the ID follows the name until you edit it
+  if (k.a === "ha") { k.s = "toggle"; haAutoName.add(k); if (!haEntities) loadHaEntities(); }
   if (k.a === "none") config.favorites = config.favorites.filter(([p, i]) => !(p === pageIdx && i === slotIdx));
   renderEditor();
 });
@@ -1054,8 +1094,9 @@ $("smartId").oninput = e => { const v = e.target.value.toLowerCase().replace(/[^
 $("adapt").onchange = e => updateTarget(k => { if (e.target.checked) delete k.adapt; else k.adapt = false; });
 $("text").oninput = e => updateTarget(k => k.t = e.target.value);
 $("textNl").onchange = e => updateTarget(k => { if (e.target.value === "enter") delete k.nl; else k.nl = e.target.value; });
-$("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateTarget(k => k.tag = e.target.value); };
+$("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateTarget(k => { k.tag = e.target.value; haAutoName.delete(k); }); };
 $("label").oninput = e => updateTarget(k => {
+  haAutoName.delete(k);
   if (k.a === "smart" && (!k.id || k.id === slug(k.label))) { k.id = slug(e.target.value) || k.id; $("smartId").value = k.id; }
   k.label = e.target.value;
 });
@@ -1204,6 +1245,155 @@ async function ask() {
 }
 $("btnAsk").onclick = ask;
 $("btnAskStop").onclick = () => cmd({ cmd:"ai_cancel" }).catch(() => {});
+
+// ---------- Home Assistant ----------
+let haEntities = null, haLoading = false, haState = null, haUrlPending = null;
+const haAutoName = new WeakSet();   // actions whose name/tag still follow the chosen device
+function haSupported() { return !!(info && !isNewer("0.9.4", info.fw)); }
+function haConnected() { return !!(config && config.ha && config.ha.token); }
+
+function renderHa() {
+  if (!config) return;
+  const on = haConnected();
+  $("haBox").classList.toggle("hide", !!info && !haSupported());
+  $("haOff").classList.toggle("hide", on); $("haOn").classList.toggle("hide", !on);
+  if (on) {
+    $("haName").textContent = config.ha.name || "Home Assistant";
+    $("haUrlShow").textContent = "(" + config.ha.url + ")";
+    $("haStatus").textContent = lastStatus?.ha || "–";
+  } else if (!$("haUrl").value) $("haUrl").value = config.ha.url || "";
+}
+
+async function haDiscover() {
+  try {
+    $("haFound").textContent = "Looking for Home Assistant on your network…";
+    await cmd({ cmd:"ha_discover" });
+    const s = await waitStatus(["ready"], 12000);
+    const urls = await readChunks(s);
+    if (!urls.length) { $("haFound").textContent = "Couldn't find it automatically — type its address (as in your browser's address bar when you open Home Assistant)."; return; }
+    if (!$("haUrl").value) $("haUrl").value = urls[0];
+    $("haFound").textContent = urls.length === 1 ? "Found your Home Assistant ✓" : "Found: " + urls.join(", ");
+  } catch (e) { $("haFound").textContent = "Type your Home Assistant address (" + e.message + ")."; }
+}
+
+function normalizeHaUrl(u) {
+  u = (u || "").trim().replace(/\/+$/, "");
+  if (!u || /\s/.test(u)) return "";
+  if (!/^https?:\/\//.test(u)) { if (u.includes("://")) return ""; u = "http://" + u + (/[:/]/.test(u) ? "" : ":8123"); }
+  return u;
+}
+
+function haConnect() {
+  if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  if (dirty) return alert("Save your changes to the MacroPad first (the MacroPad needs its Wi-Fi settings).");
+  if (!config.wifi.length) return alert("Add your Wi-Fi network in the Wi-Fi section and save first — the MacroPad talks to Home Assistant over Wi-Fi.");
+  const url = normalizeHaUrl($("haUrl").value);
+  if (!url) return alert("Type your Home Assistant address, e.g. http://192.168.1.10:8123");
+  $("haUrl").value = url;
+  haState = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  haUrlPending = url;
+  try { localStorage.removeItem("haSignIn"); } catch {}
+  const auth = `${url}/auth/authorize?response_type=code&client_id=${encodeURIComponent(HA_CLIENT)}` +
+               `&redirect_uri=${encodeURIComponent(HA_CLIENT)}&state=${haState}`;
+  const w = window.open(auth, "ha_signin", "width=480,height=720");
+  if (!w) location.assign(auth);
+  pill("Sign in to Home Assistant…", "warn");
+}
+
+// The sign-in window comes back to this page with ?code=…&state=…
+async function haFinish(code, state) {
+  if (!haState || state !== haState || !haUrlPending) return;
+  haState = null;
+  try {
+    busy("Connecting the MacroPad to Home Assistant…");
+    await ensureUnlocked(() => busy("HOLD the knob on the MacroPad to allow."));
+    await cmd({ cmd:"ha_login", url:haUrlPending, code });
+    const s = await waitStatus(["ok"], 40000, () => busy("Connecting the MacroPad to Home Assistant…"));
+    haEntities = null;
+    await download();
+    await refreshStatus();
+    pill("Connected", "ok");
+    alert(s.msg + " ✓\n\nNow pick a key → What it does → Home Assistant device.");
+  } catch (e) { busy(null); pill("Connected", "ok"); alert("Couldn't connect Home Assistant: " + e.message); }
+}
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.haCode) haFinish(e.data.haCode, e.data.haState); });
+window.addEventListener("storage", e => {
+  if (e.key !== "haSignIn" || !e.newValue) return;
+  try { const d = JSON.parse(e.newValue); localStorage.removeItem("haSignIn"); haFinish(d.code, d.state); } catch {}
+});
+
+async function haDisconnect() {
+  if (!confirm("Disconnect Home Assistant? Keys set to Home Assistant devices stop working until you connect again.")) return;
+  try {
+    busy("Disconnecting…");
+    await ensureUnlocked(() => busy("HOLD the knob on the MacroPad to allow."));
+    await cmd({ cmd:"ha_logout" });
+    await waitStatus(["ok"], 15000);
+    haEntities = null;
+    await download();
+  } catch (e) { busy(null); alert(e.message); }
+}
+
+async function loadHaEntities() {
+  if (haLoading || !chr.ctrl || !haConnected()) { renderEditor(); return; }
+  haLoading = true; renderEditor();
+  try {
+    await cmd({ cmd:"ha_entities" });
+    const s = await waitStatus(["ready"], 20000);
+    haEntities = await readChunks(s);
+  } catch (e) { haEntities = null; $("haPickHint").textContent = "Couldn't read your devices: " + e.message; haLoading = false; return; }
+  haLoading = false; renderEditor();
+}
+
+const HA_ICONS = { light:"💡", switch:"🔌", fan:"🌀", cover:"🪟", lock:"🔒", scene:"🎬", script:"▶", button:"⏺", input_button:"⏺",
+                   input_boolean:"⏻", media_player:"📺", climate:"❄", automation:"⚙", humidifier:"💧", siren:"🔔", vacuum:"🧹" };
+function renderHaPicker(k) {
+  const sel = $("haEntity"), q = $("haSearch").value.trim().toLowerCase();
+  const dom = (k.e || "").split(".")[0];
+  $("haSvcBox").classList.toggle("hide", HA_RUN_ONCE.includes(dom));
+  $("haSvc").value = k.s || "toggle";
+  if (!haConnected()) { sel.innerHTML = ""; sel.classList.add("hide"); $("haSearch").classList.add("hide");
+    $("haPickHint").textContent = "Connect Home Assistant first (Home Assistant section below), then come back here."; return; }
+  sel.classList.remove("hide"); $("haSearch").classList.remove("hide");
+  if (!haEntities) { sel.innerHTML = ""; $("haPickHint").textContent = haLoading ? "Reading your Home Assistant devices…" : "";
+    if (!haLoading) loadHaEntities(); return; }
+  const list = haEntities.filter(([id, name, area]) => !q || (id + " " + name + " " + area).toLowerCase().includes(q));
+  const byArea = {};
+  for (const e of list) (byArea[e[2] || "Other"] ||= []).push(e);
+  sel.innerHTML = "";
+  for (const area of Object.keys(byArea).sort((a, b) => a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b))) {
+    const g = document.createElement("optgroup"); g.label = area;
+    for (const [id, name, , st] of byArea[area].sort((a, b) => a[1].localeCompare(b[1]))) {
+      const o = document.createElement("option"); o.value = id;
+      o.textContent = `${HA_ICONS[id.split(".")[0]] || "•"} ${name}${st && !["unknown","unavailable"].includes(st) && !HA_RUN_ONCE.includes(id.split(".")[0]) ? " — " + st : ""}`;
+      g.appendChild(o);
+    }
+    sel.appendChild(g);
+  }
+  if (k.e && !haEntities.some(e => e[0] === k.e)) {   // device no longer in Home Assistant: keep showing it
+    const o = document.createElement("option"); o.value = k.e; o.textContent = `⚠ ${k.e} (not found in Home Assistant)`; sel.prepend(o);
+  }
+  sel.value = k.e || "";
+  $("haPickHint").textContent = `${haEntities.length} devices in Home Assistant` + (q ? ` · ${list.length} match` : "") +
+    (k.e ? ` · chosen: ${k.e}` : " · tap one to choose it");
+}
+
+function autoTag(name) { return (name || "").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean)
+  .map((w, i, a) => a.length > 1 ? w.slice(0, i === 0 ? 3 : 2) : w.slice(0, 5)).join("").slice(0, 5).toUpperCase(); }
+
+$("haSearch").oninput = () => { const k = target(); if (k) renderHaPicker(k); };
+$("haEntity").onchange = e => updateTarget(k => {
+  const ent = haEntities?.find(x => x[0] === e.target.value);
+  const oldName = haEntities?.find(x => x[0] === k.e)?.[1];
+  k.e = e.target.value;
+  const follow = haAutoName.has(k) || !k.label || k.label === oldName;
+  if (ent && follow) { k.label = ent[1].slice(0, 23); $("label").value = k.label; k.tag = autoTag(ent[1]); $("tag").value = k.tag; }
+  if (HA_RUN_ONCE.includes(k.e.split(".")[0])) k.s = "toggle";
+  renderHaPicker(k);
+});
+$("haSvc").onchange = e => updateTarget(k => k.s = e.target.value);
+$("btnHaConnect").onclick = haConnect;
+$("btnHaDisconnect").onclick = haDisconnect;
 
 // ---------- Phone & TV presets ----------
 // Generated from the firmware defaults (src/settings.cpp) by tools/sync_presets.py
@@ -1396,6 +1586,16 @@ $("btnDisconnect").onclick = disconnect;
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---------- Init ----------
+// Home Assistant sign-in window returning here: hand the code to the setup page that opened it
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.get("code") || !q.get("state")) return;
+  const data = { haCode:q.get("code"), haState:q.get("state") };
+  history.replaceState(null, "", location.pathname);
+  try { if (window.opener && !window.opener.closed) { window.opener.postMessage(data, location.origin); window.close(); return; } } catch {}
+  try { localStorage.setItem("haSignIn", JSON.stringify({ code:data.haCode, state:data.haState })); } catch {}
+  document.body.innerHTML = `<main><section><h2>Signed in ✓</h2><p>Go back to the MacroPad Setup tab to finish.</p></section></main>`;
+})();
 $("keyName").innerHTML = `<option value="">— choose —</option>` + KEY_NAMES.map(n => `<option value="${n}">${n.length === 1 ? n.toUpperCase() : n}</option>`).join("");
 if (!navigator.bluetooth) { $("unsupported").classList.remove("hide"); $("btnConnect").disabled = true; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

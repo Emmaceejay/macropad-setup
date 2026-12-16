@@ -10,7 +10,7 @@ Use Chrome or Edge on Android, Windows, Mac or Linux. On iPhone, use the Bluefy 
 | 2 | Flash it once with a cable | 3 min |
 | 3 | Wire the parts ([WIRING.md](WIRING.md)) | 1–2 h |
 | 4 | Pair and set up from the setup page | 5 min |
-| 5 | Optional: Wi-Fi, AI, smart home | 10 min |
+| 5 | Optional: Wi-Fi, AI, Home Assistant | 5 min |
 
 After the first flash, every update is installed from the setup page — no cable needed.
 
@@ -21,8 +21,8 @@ classic, **ESP32-S3-WROOM-1** means S3.
 
 | Board | First install (cable) | Update by cable, keeps your settings |
 |---|---|---|
-| ESP32 classic | [`MacroPad-v0.9.3-classic-full.bin`](downloads/MacroPad-v0.9.3-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.3-classic-app-only.bin) at **0x10000** |
-| ESP32-S3 | [`MacroPad-v0.9.3-s3-full.bin`](downloads/MacroPad-v0.9.3-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.3-s3-app-only.bin) at **0x10000** |
+| ESP32 classic | [`MacroPad-v0.9.4-classic-full.bin`](downloads/MacroPad-v0.9.4-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.4-classic-app-only.bin) at **0x10000** |
+| ESP32-S3 | [`MacroPad-v0.9.4-s3-full.bin`](downloads/MacroPad-v0.9.4-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.4-s3-app-only.bin) at **0x10000** |
 
 The newest files are always in [`downloads/`](downloads/). If you flash the wrong board's file by
 mistake, nothing breaks: it won't start. Flash the right one.
@@ -55,7 +55,7 @@ next to the **full** `.bin` and double-click it. It finds the board's chip by it
 
 - If the screen is already wired, it shows the DSGV animation.
 - Otherwise, the serial monitor at 115200 baud shows
-  `De-socko MacroPad firmware 0.9.3 (esp32 build …)`.
+  `De-socko MacroPad firmware 0.9.4 (esp32 build …)`.
 
 ## 3. Wire it
 
@@ -113,33 +113,57 @@ Needed for AI, smart home and updates over Wi-Fi. Add up to 3 networks; a phone 
 2. **Use it.** An **AI prompt** action types the reply wherever your cursor is. The *Ask AI* box at
    the top of the setup page does the same for one-off questions.
 
-### Smart home: Home Assistant, the De-socko gateway, Node-RED
+### Home Assistant: control your devices
 
-1. **Connect to the broker.** Under **Smart home**, tick *Connect to my MQTT broker* and enter your
-   broker's address and a login. Use a separate broker user for the MacroPad.
-2. **Add Smart home actions.** Put **Smart home** actions on any key or menu page:
-   - **Button:** each press is an event. Use it for scenes, routines and "all off".
-   - **Switch:** ON/OFF that stays in step with the real light.
-3. **Save.** The MacroPad appears in **Home Assistant → Settings → Devices → MQTT** by itself. The
-   screen shows **HM** when it's connected.
-4. **Import the blueprints.** In Home Assistant, go to Settings → Automations → Blueprints → Import,
-   and paste each address:
-   - `https://github.com/Emmaceejay/macropad-setup/blob/main/home-assistant/macropad_button.yaml`:
-     the **button** runs any actions you choose.
-   - `https://github.com/Emmaceejay/macropad-setup/blob/main/home-assistant/macropad_switch.yaml`:
-     the **switch** is linked both ways to a light, switch or fan.
-5. **Link each key.** Create an automation from a blueprint, pick the MacroPad entity and the
-   device. Done.
+Nothing to copy and no automations to make. The MacroPad signs in to Home Assistant the same way the
+Home Assistant phone app does.
 
-**MQTT topics,** for the gateway or Node-RED. `<id>` is shown on the setup page under Device
-status.
+1. **Wi-Fi first.** The MacroPad needs Wi-Fi on the same network as Home Assistant. If you use the
+   remote `https://` address instead, any Wi-Fi works.
+2. **Connect.** In the **Home Assistant** section, the address is usually found automatically. Tap
+   **Connect Home Assistant**.
+3. **Sign in.** Home Assistant's own sign-in page opens. Sign in with an **administrator** account,
+   and the window closes by itself.
+4. **Allow it.** Hold the knob when the MacroPad asks. The section shows *Connected to Home*, and
+   the screen header shows **HA**.
+5. **Add a key.** Pick a key or a menu action, set **What it does** to **Home Assistant device**,
+   then choose from your devices (search and grouped by room):
+   - **Lights, sockets, fans, covers, locks, TV:** switch on/off (or choose *Turn on* / *Turn off*).
+   - **Scenes, scripts, buttons:** they run.
+6. **Save.** The name and screen tag fill in by themselves.
+
+**How it behaves:**
+
+- A key with a device that's **on** shows a small dot on the screen. It stays right even when you
+  switch the light from the wall or the app.
+- **Disconnect** cancels the MacroPad's sign-in inside Home Assistant.
+- In Home Assistant, it appears under **Profile → Security → Refresh tokens** as
+  *emmaceejay.github.io*.
+
+### MQTT: De-socko gateway, Node-RED, other systems (optional)
+
+This isn't needed for Home Assistant.
+
+1. **Connect.** Under **MQTT**, tick *Connect to my MQTT broker* and enter your broker's address and
+   a login. Use a separate broker user for the MacroPad.
+2. **Add actions.** Put **MQTT button / switch** actions on keys:
+   - **Button:** each press is an event.
+   - **Switch:** ON/OFF that a controller keeps in step.
+3. **Check.** The screen shows **HM** when it's connected.
 
 | Topic | Payload |
 |---|---|
 | `dsgv/<id>/status` | `online` / `offline` |
+| `dsgv/<id>/info` | `{"name","fw","board","ip"}` (retained) |
 | `dsgv/<id>/button/<name>/event` | `{"event_type":"press"}` |
 | `dsgv/<id>/switch/<name>/state` | `ON` / `OFF` (retained) |
 | `dsgv/<id>/switch/<name>/set` | send `ON` / `OFF` / `TOGGLE` |
+
+`<id>` is shown on the setup page under Device status.
+
+MQTT actions also appear in Home Assistant automatically if its MQTT integration uses the same
+broker. Ready-made blueprints are in [`home-assistant/`](https://github.com/Emmaceejay/macropad-setup/tree/main/home-assistant)
+if you want to use them there.
 
 ## Updating
 
@@ -160,5 +184,6 @@ Setup page → **Firmware update** → **Update over Wi-Fi** (fast) or **over Bl
 | Mac shortcuts wrong | In Paired devices, set that device to macOS. |
 | "Not on macOS" on the screen | That Windows shortcut has no Mac equivalent; set a Mac shortcut on that key. |
 | Phone controls do nothing | Make sure the phone is the active device (H1/H2), and the device is set to Android. |
-| `hm` blinking on the screen | Not connected to the broker. Device status shows why: login, address or Wi-Fi. |
+| `ha` blinking on the screen | Home Assistant not reachable or its sign-in was cancelled. Device status shows why; *Connect Home Assistant* again if asked. |
+| `hm` blinking on the screen | Not connected to the MQTT broker. Device status shows why: login, address or Wi-Fi. |
 | Picture shifted on a 1.5" screen | Hardware → Display → pick the SH1107 option that fits. |

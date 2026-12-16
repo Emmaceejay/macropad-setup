@@ -1,23 +1,23 @@
 {
- "version": "0.9.3",
- "url": "firmware/macropad-0.9.3-classic.bin",
- "size": 1765584,
- "sha256": "5cb7d9d1725b996b67ad6947a8dd9de8449fab36ce2765a5eb14d2ca5d458fed",
- "notes": "Paired devices and Device status now show on the setup page (the status was too long for one Bluetooth read and was cut off).",
+ "version": "0.9.4",
+ "url": "firmware/macropad-0.9.4-classic.bin",
+ "size": 1830560,
+ "sha256": "b5c9beaa724ba1177185dae8623b213183812edf71b33c4732b516639f4692d5",
+ "notes": "Home Assistant, the easy way: tap Connect Home Assistant, sign in once, then pick your devices for any key - no tokens, no automations. Keys show when a device is on.",
  "builds": {
   "esp32": {
-   "version": "0.9.3",
-   "url": "firmware/macropad-0.9.3-classic.bin",
-   "size": 1765584,
-   "sha256": "5cb7d9d1725b996b67ad6947a8dd9de8449fab36ce2765a5eb14d2ca5d458fed",
-   "notes": "Paired devices and Device status now show on the setup page (the status was too long for one Bluetooth read and was cut off)."
+   "version": "0.9.4",
+   "url": "firmware/macropad-0.9.4-classic.bin",
+   "size": 1830560,
+   "sha256": "b5c9beaa724ba1177185dae8623b213183812edf71b33c4732b516639f4692d5",
+   "notes": "Home Assistant, the easy way: tap Connect Home Assistant, sign in once, then pick your devices for any key - no tokens, no automations. Keys show when a device is on."
   },
   "esp32s3": {
-   "version": "0.9.3",
-   "url": "firmware/macropad-0.9.3-s3.bin",
-   "size": 1695984,
-   "sha256": "33c8be02642ff09a8cbfcc039cf0637a062aaa462bf9bf2e5740d3fc900a1767",
-   "notes": "Paired devices and Device status now show on the setup page (the status was too long for one Bluetooth read and was cut off)."
+   "version": "0.9.4",
+   "url": "firmware/macropad-0.9.4-s3.bin",
+   "size": 1759984,
+   "sha256": "c34b904ff812dba9c1968545b92419b81597e3a4080c167d37393e09c3271a16",
+   "notes": "Home Assistant, the easy way: tap Connect Home Assistant, sign in once, then pick your devices for any key - no tokens, no automations. Keys show when a device is on."
   }
  }
 }
