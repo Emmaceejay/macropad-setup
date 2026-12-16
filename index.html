@@ -880,23 +880,46 @@ $("btnAskStop").onclick = () => cmd({ cmd:"ai_cancel" }).catch(() => {});
 const PRESETS = {"layer": {"name": "ANDROID", "color": "#3DDC84", "keys": [{"a": "media", "k": "home", "tag": "HOME", "label": "Home"}, {"a": "media", "k": "back", "tag": "BACK", "label": "Back"}, {"a": "combo", "m": "win", "k": "tab", "tag": "APPS", "label": "Recent Apps"}, {"a": "combo", "m": "win", "k": "n", "tag": "NOTIF", "label": "Notifications"}, {"a": "combo", "k": "printscreen", "tag": "SHOT", "label": "Screenshot"}, {"a": "combo", "m": "win", "k": "l", "tag": "LOCK", "label": "Lock Phone"}, {"a": "media", "k": "volup", "tag": "PHOTO", "label": "Camera Shutter"}, {"a": "combo", "m": "win", "k": "a", "tag": "ASST", "label": "Assistant"}, {"a": "media", "k": "prev", "tag": "PREV", "label": "Previous Track"}, {"a": "media", "k": "play", "tag": "PLAY", "label": "Play / Pause"}, {"a": "media", "k": "next", "tag": "NEXT", "label": "Next Track"}, {"a": "combo", "m": "win", "k": "i", "tag": "SETNG", "label": "Settings"}]}, "folders": [{"name": "Android", "items": [{"a": "media", "k": "home", "label": "Home"}, {"a": "media", "k": "back", "label": "Back"}, {"a": "combo", "m": "win", "k": "tab", "label": "Recent Apps"}, {"a": "combo", "m": "win", "k": "n", "label": "Notifications"}, {"a": "combo", "k": "printscreen", "label": "Screenshot"}, {"a": "combo", "m": "win", "k": "l", "label": "Lock Phone"}, {"a": "media", "k": "volup", "label": "Camera Shutter"}, {"a": "combo", "m": "win", "k": "a", "label": "Assistant"}, {"a": "media", "k": "search", "label": "Search"}, {"a": "combo", "m": "win", "k": "i", "label": "Settings"}, {"a": "media", "k": "brightup", "label": "Brightness +"}, {"a": "media", "k": "brightdown", "label": "Brightness -"}, {"a": "media", "k": "browser", "label": "Browser"}, {"a": "media", "k": "calc", "label": "Calculator"}, {"a": "combo", "m": "win", "k": "slash", "label": "Shortcut List"}]}, {"name": "TV Remote", "items": [{"a": "combo", "k": "up", "label": "Up"}, {"a": "combo", "k": "down", "label": "Down"}, {"a": "combo", "k": "left", "label": "Left"}, {"a": "combo", "k": "right", "label": "Right"}, {"a": "combo", "k": "enter", "label": "OK / Select"}, {"a": "media", "k": "back", "label": "Back"}, {"a": "media", "k": "home", "label": "Home"}, {"a": "media", "k": "play", "label": "Play / Pause"}, {"a": "media", "k": "rewind", "label": "Rewind"}, {"a": "media", "k": "ffwd", "label": "Fast Forward"}, {"a": "media", "k": "volup", "label": "Volume +"}, {"a": "media", "k": "voldown", "label": "Volume -"}, {"a": "media", "k": "mute", "label": "Mute"}, {"a": "media", "k": "search", "label": "Search"}]}, {"name": "Presenter", "items": [{"a": "combo", "k": "f5", "label": "Start Slideshow"}, {"a": "combo", "m": "shift", "k": "f5", "label": "From This Slide"}, {"a": "combo", "k": "right", "label": "Next Slide"}, {"a": "combo", "k": "left", "label": "Previous Slide"}, {"a": "combo", "k": "b", "label": "Black Screen"}, {"a": "combo", "k": "w", "label": "White Screen"}, {"a": "combo", "k": "esc", "label": "End Slideshow"}, {"a": "combo", "k": "pagedown", "label": "Page Down"}, {"a": "combo", "k": "pageup", "label": "Page Up"}]}]};
 $("btnPresets").onclick = () => {
   if (info && isNewer("0.7.0", info.fw)) return alert(`These controls need MacroPad firmware 0.7.0 or newer (yours is ${info.fw}). Install the update in "Firmware update" first.`);
-  const has = (arr, n) => arr.some(x => (x.name || "").toLowerCase() === n.toLowerCase());
+  const find = (arr, n) => arr.findIndex(x => (x.name || "").trim().toLowerCase() === n.toLowerCase());
+  const copy = o => JSON.parse(JSON.stringify(o));
   const done = [], skipped = [];
-  if (has(config.layers, "ANDROID")) skipped.push("ANDROID layer (already there)");
-  else if (config.layers.length < MAX_LAYERS) { config.layers.push(JSON.parse(JSON.stringify(PRESETS.layer))); done.push("ANDROID key layer"); }
-  else {
+
+  // ANDROID key layer: add it, or fill an existing one (asks first if it already has keys)
+  const li = find(config.layers, "ANDROID");
+  if (li >= 0) {
+    const used = config.layers[li].keys.filter(k => k.a && k.a !== "none").length;
+    if (!used || confirm(`Your ANDROID layer already has ${used} key(s) set. Replace them with the phone controls?`)) {
+      config.layers[li] = copy(PRESETS.layer); done.push("ANDROID key layer (filled in)");
+    } else skipped.push("ANDROID layer (kept your keys)");
+  } else if (config.layers.length < MAX_LAYERS) {
+    config.layers.push(copy(PRESETS.layer)); done.push("ANDROID key layer");
+  } else {
     const last = config.layers[config.layers.length - 1];
     if (confirm(`You already have 4 key layers (the maximum). Replace the last one, "${last.name}", with the ANDROID layer?`)) {
-      config.layers[config.layers.length - 1] = JSON.parse(JSON.stringify(PRESETS.layer)); done.push(`ANDROID key layer (replaced "${last.name}")`);
+      config.layers[config.layers.length - 1] = copy(PRESETS.layer); done.push(`ANDROID key layer (replaced "${last.name}")`);
     } else skipped.push("ANDROID layer (no free layer)");
   }
+
+  // Menu folders: add, or fill an existing folder of the same name
   for (const f of PRESETS.folders) {
-    if (has(config.menu, f.name)) skipped.push(`${f.name} folder (already there)`);
-    else if (config.menu.length < MAX_FOLDERS) { config.menu.push(JSON.parse(JSON.stringify(f))); done.push(`${f.name} menu folder`); }
-    else skipped.push(`${f.name} folder (menu full — delete a folder first)`);
+    const fi = find(config.menu, f.name);
+    if (fi >= 0) {
+      const n = config.menu[fi].items.length;
+      if (!n || confirm(`Your "${f.name}" menu folder already has ${n} action(s). Replace them with the preset?`)) {
+        config.menu[fi] = copy(f); done.push(`${f.name} menu folder (filled in)`);
+      } else skipped.push(`${f.name} folder (kept your actions)`);
+    } else if (config.menu.length < MAX_FOLDERS) {
+      config.menu.push(copy(f)); done.push(`${f.name} menu folder`);
+    } else skipped.push(`${f.name} folder (menu full — delete a folder first)`);
   }
-  if (done.length) { markDirty(); renderAll(); }
-  alert((done.length ? "Added:\n• " + done.join("\n• ") + "\n\nTap 'Save to MacroPad' to keep them." : "Nothing new to add.")
+
+  if (done.length) {
+    markDirty();
+    const ai = find(config.layers, "ANDROID");
+    if (ai >= 0) { layerIdx = ai; keyIdx = 0; editing = "key"; }
+    renderAll();
+  }
+  alert((done.length ? "Added:\n• " + done.join("\n• ") + "\n\nTap 'Save to MacroPad' to keep them." : "Nothing changed.")
         + (skipped.length ? "\n\nSkipped:\n• " + skipped.join("\n• ") : ""));
 };
 
