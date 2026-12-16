@@ -1,0 +1,164 @@
+# De-socko MacroPad — setup guide
+
+**Setup page:** https://emmaceejay.github.io/macropad-setup/
+
+Use Chrome or Edge on Android, Windows, Mac or Linux. On iPhone, use the Bluefy browser.
+
+| Step | What | Time |
+|---|---|---|
+| 1 | Download the right firmware for your board | 1 min |
+| 2 | Flash it once with a cable | 3 min |
+| 3 | Wire the parts ([WIRING.md](WIRING.md)) | 1–2 h |
+| 4 | Pair and set up from the setup page | 5 min |
+| 5 | Optional: Wi-Fi, AI, smart home | 10 min |
+
+After the first flash, every update is installed from the setup page — no cable needed.
+
+## 1. Download the firmware
+
+Check which board you have. The chip name is printed on the metal can: **ESP32-WROOM-32E** means
+classic, **ESP32-S3-WROOM-1** means S3.
+
+| Board | First install (cable) | Update by cable, keeps your settings |
+|---|---|---|
+| ESP32 classic | [`MacroPad-v0.9.1-classic-full.bin`](downloads/MacroPad-v0.9.1-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.1-classic-app-only.bin) at **0x10000** |
+| ESP32-S3 | [`MacroPad-v0.9.1-s3-full.bin`](downloads/MacroPad-v0.9.1-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.1-s3-app-only.bin) at **0x10000** |
+
+The newest files are always in [`downloads/`](downloads/). If you flash the wrong board's file by
+mistake, nothing breaks: it won't start. Flash the right one.
+
+## 2. Flash it once
+
+Pick whichever tool suits you.
+
+**From a computer (Chrome or Edge), no install:**
+
+1. Plug the board in by USB. On an S3, use the port marked **COM** or **UART**.
+2. Open https://espressif.github.io/esptool-js/ and click **Connect**. Pick the board's port.
+3. Under *Flash Address*, enter `0x0` and choose the **full** `.bin` file.
+4. Click **Program**, and wait for "Leaving…".
+5. Press the board's **EN/RST** button.
+
+   If it can't connect, hold **BOOT**, press and release **EN**, then release **BOOT**, and try
+   again.
+
+**From an Android phone:**
+
+1. Install **ESPFlash** (or "ESP32 Flash Tool").
+2. Connect the board with a USB-OTG cable.
+3. Flash the **full** file at offset `0x0`.
+
+**From Windows (Python or PlatformIO installed):** put [`flash-macropad.bat`](downloads/flash-macropad.bat)
+next to the **full** `.bin` and double-click it. It finds the board's chip by itself.
+
+**Check that it worked:**
+
+- If the screen is already wired, it shows the DSGV animation.
+- Otherwise, the serial monitor at 115200 baud shows
+  `De-socko MacroPad firmware 0.9.1 (esp32 build …)`.
+
+## 3. Wire it
+
+Follow **[WIRING.md](WIRING.md)**. It goes one part at a time, with a test after each.
+
+## 4. Pair and set up
+
+1. **Pair the device.** On the computer or phone, open **Bluetooth settings** → add a device →
+   **De-socko MacroPad**.
+   - Up to 3 devices can be paired: a PC, a Mac, a phone, a TV box…
+   - Move between them with menu → Device → *Switch Device*. The screen shows H1, H2 or H3.
+2. **Connect from the setup page.** Open the setup page and tap **Connect to MacroPad**.
+3. **Allow it on the device.** **Hold the knob** to allow the setup page in. Every connection,
+   save and update has to be allowed on the MacroPad itself, so nobody can change it over the air
+   without you.
+4. **Set each device's system.** In **Paired devices**, choose **Windows / macOS / Linux / Android
+   / iPhone-iPad** for each one. Shortcuts adapt by themselves:
+
+   | Shortcut | Windows / Linux | Mac / iPad |
+   |---|---|---|
+   | Copy | Ctrl+C | Cmd+C |
+   | Lock | Win+L | Ctrl+Cmd+Q |
+   | Run box | Win+R (Linux: Alt+F2) | Spotlight |
+
+   To send a shortcut exactly as written, untick *Adapt to the device's system* on that key.
+5. **Set up your pages.** Under **Pages**, tick each page:
+   - **On the keys:** its first 12 (or 6) actions become the keys.
+   - **In the knob menu:** it shows as a folder.
+   - **In the hold cycle:** holding the knob steps the keys through these pages.
+
+   Pin the actions you use most as ★ **favourites**; they sit at the top of the knob menu.
+6. **Save.** Tap **Save to MacroPad**, then hold the knob to allow it.
+
+**Using it:**
+
+| Knob | Does |
+|---|---|
+| Turn | volume (or scroll) |
+| Click | open the knob menu: favourites, then menu pages |
+| Hold | next page on the keys |
+| In a menu | turn to move, click to pick, hold to go back |
+
+With a joystick: up/down moves, right picks, left goes back.
+
+## 5. Optional extras
+
+### Wi-Fi
+
+Needed for AI, smart home and updates over Wi-Fi. Add up to 3 networks; a phone hotspot works too.
+
+### AI keys
+
+1. **Choose the provider.** Under *AI provider*, pick OpenAI, Groq, Gemini, Claude… and paste your
+   API key.
+2. **Use it.** An **AI prompt** action types the reply wherever your cursor is. The *Ask AI* box at
+   the top of the setup page does the same for one-off questions.
+
+### Smart home: Home Assistant, the De-socko gateway, Node-RED
+
+1. **Connect to the broker.** Under **Smart home**, tick *Connect to my MQTT broker* and enter your
+   broker's address and a login. Use a separate broker user for the MacroPad.
+2. **Add Smart home actions.** Put **Smart home** actions on any key or menu page:
+   - **Button:** each press is an event. Use it for scenes, routines and "all off".
+   - **Switch:** ON/OFF that stays in step with the real light.
+3. **Save.** The MacroPad appears in **Home Assistant → Settings → Devices → MQTT** by itself. The
+   screen shows **HM** when it's connected.
+4. **Import the blueprints.** In Home Assistant, go to Settings → Automations → Blueprints → Import,
+   and paste each address:
+   - `https://github.com/Emmaceejay/macropad-setup/blob/main/home-assistant/macropad_button.yaml`:
+     the **button** runs any actions you choose.
+   - `https://github.com/Emmaceejay/macropad-setup/blob/main/home-assistant/macropad_switch.yaml`:
+     the **switch** is linked both ways to a light, switch or fan.
+5. **Link each key.** Create an automation from a blueprint, pick the MacroPad entity and the
+   device. Done.
+
+**MQTT topics,** for the gateway or Node-RED. `<id>` is shown on the setup page under Device
+status.
+
+| Topic | Payload |
+|---|---|
+| `dsgv/<id>/status` | `online` / `offline` |
+| `dsgv/<id>/button/<name>/event` | `{"event_type":"press"}` |
+| `dsgv/<id>/switch/<name>/state` | `ON` / `OFF` (retained) |
+| `dsgv/<id>/switch/<name>/set` | send `ON` / `OFF` / `TOGGLE` |
+
+## Updating
+
+Setup page → **Firmware update** → **Update over Wi-Fi** (fast) or **over Bluetooth**.
+
+- **The right file is picked automatically.** The page reads your board's chip and installs the
+  matching file. The MacroPad also refuses a file built for the other chip.
+- **Settings are kept.** Your keys, pages, Wi-Fi and pairing stay.
+- **Failed updates roll back.** If a new version fails to start, the MacroPad goes back to the
+  previous one by itself.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Setup page can't find the MacroPad | Use Chrome or Edge, with Bluetooth on. Close other apps connected to it. Restart the MacroPad. |
+| Keys type on the wrong device | Menu → Device → Switch Device, until the screen shows the right H number. |
+| Mac shortcuts wrong | In Paired devices, set that device to macOS. |
+| "Not on macOS" on the screen | That Windows shortcut has no Mac equivalent; set a Mac shortcut on that key. |
+| Phone controls do nothing | Make sure the phone is the active device (H1/H2), and the device is set to Android. |
+| `hm` blinking on the screen | Not connected to the broker. Device status shows why: login, address or Wi-Fi. |
+| Picture shifted on a 1.5" screen | Hardware → Display → pick the SH1107 option that fits. |

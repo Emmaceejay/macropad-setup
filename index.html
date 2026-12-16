@@ -103,40 +103,57 @@ summary{cursor:pointer;font-weight:600}
       </div>
     </section>
 
-    <section>
-      <h2>Keys</h2>
-      <div class="tabs" id="tabs"></div>
-      <div class="two">
-        <div><label>Layer name (max 11)</label><input id="layerName" maxlength="11"></div>
-        <div><label>Layer colour</label><input id="layerColor" type="color"></div>
-      </div>
-      <div class="row" style="margin:10px 0 14px">
-        <button id="btnAddLayer">+ Add layer</button>
-        <button id="btnDelLayer" class="danger">Delete layer</button>
-      </div>
-      <div class="grid" id="grid"></div>
-      <div class="banner" style="margin-top:12px">
-        <b>Phone &amp; TV controls</b> — adds the green <b>ANDROID</b> key layer (Home, Back, Recent apps, Notifications,
-        Screenshot, Lock, Camera shutter, Assistant, media, Search — all work on Android 10 and newer) and the
-        <b>Android</b>, <b>TV Remote</b> and <b>Presenter</b> menu folders.
-        <div class="row" style="margin-top:8px"><button id="btnPresets" class="primary">Add phone &amp; TV controls</button></div>
-      </div>
-      <label class="check"><input type="checkbox" id="rememberLayer"> Remember the layer for each device — switching to your phone brings back its layer (e.g. ANDROID), switching to the PC brings back WORK</label>
+    <div id="oldFw" class="banner warn hide">This MacroPad has firmware <b id="oldFwVer"></b>. Install <b>0.9.1 or newer</b> in
+      <b>Firmware update</b> below before changing keys and menus — the page shows your settings, but can't save them to the older firmware.</div>
+
+    <section id="devicesBox">
+      <h2>Paired devices</h2>
+      <p class="muted">Choose the system of each device. Shortcuts then adapt by themselves — Ctrl+C becomes Cmd+C on a Mac,
+        Win+L locks a Mac with Ctrl+Cmd+Q, the run box becomes Spotlight (Mac) or Alt+F2 (Linux). The MacroPad can't detect the system itself.</p>
+      <div class="list" id="devList"></div>
+      <p class="muted" id="devHint"></p>
     </section>
 
-    <section>
-      <h2>Knob menu</h2>
-      <p class="muted">Turn the knob to scroll, click to open a folder or run an action, hold to go back. Up to 8 folders × 16 actions.</p>
-      <div class="tabs" id="folderTabs"></div>
+    <section id="pagesBox">
+      <h2>Pages — keys and knob menu</h2>
+      <p class="muted">A page is a set of up to 16 actions. Put a page <b>on the keys</b> (its first 12 — or 6 — actions become the keys),
+        <b>in the knob menu</b> (it shows as a folder), or both. <b>Hold the knob</b> to step through the pages ticked “in the hold cycle”.</p>
+      <div class="tabs" id="pageTabs"></div>
       <div class="two">
-        <div><label>Folder name (max 15)</label><input id="folderName" maxlength="15"></div>
-        <div class="row" style="align-items:flex-end">
-          <button id="btnAddFolder">+ Folder</button>
-          <button id="btnDelFolder" class="danger">Delete folder</button>
-        </div>
+        <div><label>Page name (max 15)</label><input id="pageName" maxlength="15"></div>
+        <div><label>Colour (key LED)</label><input id="pageColor" type="color"></div>
       </div>
-      <div class="list" id="itemList" style="margin-top:12px"></div>
-      <button id="btnAddItem" style="margin-top:10px">+ Add action</button>
+      <div class="row" style="gap:6px;margin-top:6px">
+        <label class="check" style="margin:0"><input type="checkbox" id="pgKeys"> On the keys</label>
+        <label class="check" style="margin:0"><input type="checkbox" id="pgMenu"> In the knob menu</label>
+        <label class="check" style="margin:0"><input type="checkbox" id="pgCycle"> In the hold cycle</label>
+      </div>
+      <div class="row" style="margin:10px 0 14px">
+        <button id="btnAddPage">+ Page</button>
+        <button id="btnPageLeft" title="Move page earlier">← Move</button>
+        <button id="btnPageRight" title="Move page later">Move →</button>
+        <button id="btnDelPage" class="danger">Delete page</button>
+      </div>
+      <div id="keysPart">
+        <p class="muted" style="margin:0 0 6px">Keys</p>
+        <div class="grid" id="grid"></div>
+      </div>
+      <div id="listPart" style="margin-top:12px">
+        <p class="muted" style="margin:0 0 6px" id="listTitle">Actions</p>
+        <div class="list" id="itemList"></div>
+        <button id="btnAddItem" style="margin-top:10px">+ Add action</button>
+      </div>
+      <div class="banner" style="margin-top:14px">
+        <b>Favourites</b> — single actions pinned to the top of the knob menu (★). Pin one from the action editor. Up to 8.
+        <div class="list" id="favList" style="margin-top:8px"></div>
+      </div>
+      <div class="banner" style="margin-top:12px">
+        <b>Phone &amp; TV controls</b> — adds the green <b>ANDROID</b> key page (Home, Back, Recent apps, Notifications,
+        Screenshot, Lock, Camera shutter, Assistant, media, Search — all work on Android 10 and newer) and the
+        <b>Android menu</b>, <b>TV Remote</b> and <b>Presenter</b> menu pages.
+        <div class="row" style="margin-top:8px"><button id="btnPresets" class="primary">Add phone &amp; TV controls</button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="rememberLayer"> Remember the key page for each device — switching to your phone brings back its page (e.g. ANDROID), switching to the PC brings back WORK</label>
     </section>
 
     <section id="actionEditor">
@@ -146,12 +163,14 @@ summary{cursor:pointer;font-weight:600}
         <option value="none">Nothing</option>
         <option value="combo">Key / shortcut (e.g. Ctrl+C)</option>
         <option value="text">Type text</option>
-        <option value="run">Open with Win+R (Windows Run box)</option>
+        <option value="run">Run a command (Win+R · Spotlight · Alt+F2)</option>
         <option value="media">Media / volume / phone button</option>
         <option value="mouse">Mouse click / scroll</option>
         <option value="ai">AI prompt (answer is typed)</option>
-        <option value="layer">Switch key layer</option>
+        <option value="layer">Put a page on the keys</option>
         <option value="host">Switch device (PC / phone / TV)</option>
+        <option value="os">Set this device's system (Windows / Mac / Linux…)</option>
+        <option value="smart">Smart home (Home Assistant / gateway)</option>
       </select>
 
       <div id="fCombo">
@@ -160,7 +179,7 @@ summary{cursor:pointer;font-weight:600}
           <label><input type="checkbox" data-mod="ctrl">Ctrl</label>
           <label><input type="checkbox" data-mod="shift">Shift</label>
           <label><input type="checkbox" data-mod="alt">Alt</label>
-          <label><input type="checkbox" data-mod="win">Win</label>
+          <label><input type="checkbox" data-mod="win">Win / Cmd</label>
         </div>
         <label>Then press</label>
         <select id="keyName"></select>
@@ -206,9 +225,25 @@ summary{cursor:pointer;font-weight:600}
           <option value="wheeldown">Scroll down</option>
         </select></div>
 
-      <div id="fLayer"><label>Go to</label>
-        <select id="layerTarget"><option value="next">Next layer</option>
-          <option value="1">Layer 1</option><option value="2">Layer 2</option><option value="3">Layer 3</option><option value="4">Layer 4</option></select></div>
+      <label class="check" id="fAdapt"><input type="checkbox" id="adapt"> Adapt to the device's system (Mac, Linux, iPad)</label>
+
+      <div id="fLayer"><label>Page</label>
+        <select id="layerTarget"></select></div>
+
+      <div id="fOs"><label>System of the device receiving keystrokes</label>
+        <select id="osName"><option value="windows">Windows</option><option value="mac">macOS</option>
+          <option value="linux">Linux</option><option value="android">Android</option><option value="ios">iPhone / iPad</option></select></div>
+
+      <div id="fSmart">
+        <div class="two">
+          <div><label>Type</label><select id="smartMode">
+            <option value="button">Button (press)</option>
+            <option value="switch">Switch (ON / OFF)</option></select></div>
+          <div><label>ID (a-z, 0-9, _)</label><input id="smartId" maxlength="24" placeholder="parlour_light"></div>
+        </div>
+        <p class="muted">The MacroPad appears in Home Assistant by itself (Settings → Devices → MQTT). Link this action to a light, scene or
+          anything with the De-socko blueprints, or in your gateway. The same switch ID on two keys controls the same thing.</p>
+      </div>
 
       <div id="fHost"><label>Send keystrokes to</label>
         <select id="hostTarget"><option value="next">Next paired device</option>
@@ -216,9 +251,10 @@ summary{cursor:pointer;font-weight:600}
         <p class="muted">Devices are numbered in the order they connected. The screen shows H1/H2/H3.</p></div>
 
       <div class="two">
-        <div id="tagBox"><label>Screen name (max 5)</label><input id="tag" maxlength="5"></div>
+        <div id="tagBox"><label>Screen name on the key (max 5)</label><input id="tag" maxlength="5"></div>
         <div><label>Full name</label><input id="label" maxlength="23"></div>
       </div>
+      <label class="check" id="favBox"><input type="checkbox" id="fav"> ★ Pin to the top of the knob menu</label>
     </section>
 
     <section>
@@ -230,7 +266,7 @@ summary{cursor:pointer;font-weight:600}
           <option value="menu">Open menu</option><option value="play">Play / Pause</option>
           <option value="mute">Mute</option><option value="leftclick">Mouse left click</option><option value="none">Nothing</option></select></div>
         <div><label>Hold (1 s)</label><select id="knobHold">
-          <option value="switch">Quick switch (all key layers + menus)</option><option value="layer">Next key layer</option><option value="menu">Open menu</option><option value="none">Nothing</option></select></div>
+          <option value="cycle">Next page in the hold cycle</option><option value="switch">Quick switch (list of all pages)</option><option value="menu">Open menu</option><option value="none">Nothing</option></select></div>
       </div>
       <div class="two">
         <div><label>Encoder steps per click</label><select id="knobSteps">
@@ -239,7 +275,9 @@ summary{cursor:pointer;font-weight:600}
       </div>
       <label class="check"><input type="checkbox" id="knobReverse"> Reverse turn direction</label>
       <p class="muted">If one click moves 2 or 4 places, pick a bigger number; if it takes several clicks to move once, pick a smaller one.</p>
-      <p class="muted">Quick switch shows every key layer and every menu folder in one list on the screen: pick a layer to change the keys, or a folder to open it. Works with the knob or the joystick (up/down to move, right to pick, left to go back). The menu must stay on click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
+      <p class="muted"><b>Next page</b> steps the keys through the pages ticked “in the hold cycle” and shows the page name.
+        <b>Quick switch</b> lists every key page and menu page on the screen to pick from. Both work with the knob or the joystick
+        (up/down move, right picks, left goes back). The menu must stay reachable from click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
     </section>
 
     <section>
@@ -318,8 +356,34 @@ summary{cursor:pointer;font-weight:600}
       </details>
     </section>
 
+    <section id="smartBox">
+      <h2>Smart home <span class="muted">(MQTT — Home Assistant, De-socko gateway, Node-RED)</span></h2>
+      <label class="check"><input type="checkbox" id="smEnabled"> Connect to my MQTT broker (needs Wi-Fi)</label>
+      <div id="smFields">
+        <div class="two">
+          <div><label>Broker address</label><input id="smHost" maxlength="64" placeholder="192.168.1.10"></div>
+          <div><label>Port</label><input id="smPort" type="number" min="1" max="65535"></div>
+          <div><label>User</label><input id="smUser" maxlength="64" autocomplete="off"></div>
+          <div><label>Password</label><input id="smPass" type="password" maxlength="64" autocomplete="off"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="smTls"> Encrypted (TLS, port usually 8883 — the broker needs a certificate from a public authority)</label>
+        <label class="check"><input type="checkbox" id="smHa"> Show the MacroPad in Home Assistant automatically (MQTT discovery)</label>
+        <details><summary>Advanced</summary>
+          <div class="two">
+            <div><label>Topic prefix</label><input id="smPrefix" maxlength="32"></div>
+            <div><label>Home Assistant discovery prefix</label><input id="smHaPrefix" maxlength="32"></div>
+          </div>
+          <p class="muted">Messages: <code id="smTopics"></code></p>
+        </details>
+        <p class="muted">Status: <span id="smStatus">–</span></p>
+      </div>
+      <p class="muted">Use a separate broker user for the MacroPad. The password stays on the MacroPad and shows as ********.
+        Add “Smart home” actions to any key or menu page, then link them in Home Assistant with the De-socko blueprints
+        (<a href="https://github.com/Emmaceejay/macropad-setup/tree/main/home-assistant" target="_blank" rel="noopener">get them here</a>).</p>
+    </section>
+
     <section>
-      <h2>Wi-Fi <span class="muted">(needed for AI)</span></h2>
+      <h2>Wi-Fi <span class="muted">(needed for AI, smart home and Wi-Fi updates)</span></h2>
       <p class="muted">Up to 3 networks — the strongest one in range is used. Your phone hotspot works too. Saved passwords show as ********; leave them as-is to keep them.</p>
       <div id="wifiList"></div>
       <button id="btnAddWifi">+ Add network</button>
@@ -375,7 +439,7 @@ summary{cursor:pointer;font-weight:600}
         <button id="btnReset" class="danger">Factory reset</button>
         <button id="btnReboot">Restart MacroPad</button>
       </div>
-      <p class="muted">Backups don't include Wi-Fi passwords or the API key.</p>
+      <p class="muted">Backups don't include Wi-Fi passwords, the API key or the smart-home password.</p>
     </section>
   </div>
 </main>
@@ -394,7 +458,7 @@ summary{cursor:pointer;font-weight:600}
 const SVC = "6d5a0001-2f3c-4b8e-9a51-3c1f0b7e8a10";
 const UUID = { info:"6d5a0002-2f3c-4b8e-9a51-3c1f0b7e8a10", ctrl:"6d5a0003-2f3c-4b8e-9a51-3c1f0b7e8a10",
                status:"6d5a0004-2f3c-4b8e-9a51-3c1f0b7e8a10", data:"6d5a0005-2f3c-4b8e-9a51-3c1f0b7e8a10" };
-const MASK = "********", NKEYS = 12, MAX_LAYERS = 4, MAX_WIFI = 3, MAX_FOLDERS = 8, MAX_ITEMS = 16, CHUNK = 480;
+const MASK = "********", NKEYS = 12, MAX_PAGES = 16, PAGE_ITEMS = 16, MAX_FAVS = 8, MAX_WIFI = 3, CHUNK = 480;
 const AI_PRESETS = {
   openai:     { url:"https://api.openai.com/v1", model:"gpt-4o-mini" },
   groq:       { url:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
@@ -409,8 +473,9 @@ const KEY_NAMES = [..."abcdefghijklmnopqrstuvwxyz0123456789",
   "up","down","left","right","printscreen","scrolllock","pause","capslock","menu",
   "f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12",
   "minus","equal","lbracket","rbracket","backslash","semicolon","quote","grave","comma","period","slash"];
-const ACT_NAMES = { none:"Nothing", combo:"Shortcut", text:"Type text", run:"Win+R", media:"Media",
-                    mouse:"Mouse", ai:"AI", layer:"Layer", host:"Device" };
+const ACT_NAMES = { none:"Nothing", combo:"Shortcut", text:"Type text", run:"Run", media:"Media",
+                    mouse:"Mouse", ai:"AI", layer:"Page", host:"Device", os:"System", smart:"Smart home" };
+const OS_LABELS = { windows:"Windows", mac:"macOS", linux:"Linux", android:"Android", ios:"iPhone / iPad" };
 const DEFAULT_RX = [36,39,34,35,5,15,4,16], DEFAULT_TX = [5,15,4,16];
 // Classic ESP32 wiring, used when an older firmware doesn't report its pins
 const CLASSIC_PINS = { joyX:39, joyY:35, sw:23, sda:21, scl:22, freed6:[27, 14] };
@@ -423,8 +488,7 @@ const CHIP_IDS = { esp32:0, esp32s3:9 };   // chip ID stored in every ESP app im
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
 let dev = null, chr = {}, info = null, config = null, dirty = false;
-let layerIdx = 0, keyIdx = 0, folderIdx = 0, itemIdx = -1;
-let editing = "key";   // "key" (layer key) or "item" (menu action)
+let pageIdx = 0, slotIdx = 0;   // page being edited, and the action (slot) selected in it (-1 = none)
 
 // ---------- UI helpers ----------
 function pill(text, cls = "") { const p = $("pill"); p.textContent = text; p.className = "pill " + cls; }
@@ -433,7 +497,6 @@ function markDirty() { dirty = true; $("btnSave").textContent = "Save to MacroPa
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function defaultKey() { return { a:"none", tag:"", label:"" }; }
 function keyCount() { return config.keyCount === 6 ? 6 : 12; }
-function keyIndex(n) { return keyCount() === 6 ? Math.floor(n / 3) * 4 + (n % 3) : n; }
 
 // ---------- Bluetooth ----------
 async function readJson(c) { return JSON.parse(dec.decode(await c.readValue())); }
@@ -509,6 +572,7 @@ async function sendBytes(data, progress) {
 
 async function upload() {
   if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  if (fwTooOld()) return alert(`Update the MacroPad to firmware 0.9.1 or newer first (it has ${info.fw}) — see Firmware update.`);
   const problem = validate();
   if (problem) return alert(problem);
   try {
@@ -518,9 +582,10 @@ async function upload() {
     await cmd({ cmd:"commit" });
     const s = await waitStatus(["ok"], 15000);
     dirty = false; $("btnSave").textContent = "Save to MacroPad";
-    const keepL = layerIdx, keepF = folderIdx;
+    const keepP = pageIdx, keepS = slotIdx;
     await download();   // reload so secrets show as masked again
-    layerIdx = Math.min(keepL, config.layers.length - 1); folderIdx = Math.min(keepF, Math.max(0, config.menu.length - 1));
+    pageIdx = Math.min(keepP, config.pages.length - 1); slotIdx = keepS;
+    if (slotIdx >= PAGE_ITEMS || (slotIdx >= 0 && curPage().items[slotIdx].a === "none" && !(curPage().keys && slotIdx < keyCount()))) slotIdx = firstSlot();
     renderAll();
     pill("Saved ✓", "ok"); setTimeout(() => pill("Connected", "ok"), 2500);
     if (s.msg && /restart/i.test(s.msg) && confirm(s.msg + "\n\nRestart now?")) simple("reboot", "Restarting…");
@@ -545,13 +610,53 @@ async function refreshStatus() {
   try {
     await cmd({ cmd:"device" });
     const s = await status();
+    lastStatus = s;
     const kv = $("statusKv"); kv.innerHTML = "";
     const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
     const rows = [["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
-                  ["Display", s.display], ["Joystick", s.joystick], ["USB adapter", s.usb], ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
+                  ["Smart home", s.smart], ["Display", s.display], ["Joystick", s.joystick], ["USB adapter", s.usb],
+                  ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
+    renderDevices(); renderSmartStatus();
   } catch { /* status is optional */ }
+}
+
+let lastStatus = null;
+function renderDevices() {
+  const box = $("devList"); if (!box) return;
+  box.innerHTML = "";
+  const devs = lastStatus?.devices || [];
+  $("devHint").textContent = !chr.ctrl ? "Connect to see your paired devices." : devs.length ? "Changes apply straight away (no need to save). ✓ = receiving keystrokes now."
+    : "No device paired yet — pair the MacroPad from your computer or phone's Bluetooth settings.";
+  if (lastStatus && !("os" in (devs[0] || { os:1 }))) { $("devHint").textContent = "Update the MacroPad to 0.9.1 to choose systems."; return; }
+  for (const d of devs) {
+    const row = document.createElement("div"); row.className = "item";
+    row.innerHTML = `<span class="name"></span><select style="width:auto"></select>`;
+    row.querySelector(".name").textContent = `H${d.n} · ${d.id}${d.layer ? " · keys: " + d.layer : ""}${d.active ? "  ✓" : ""}`;
+    const sel = row.querySelector("select");
+    sel.innerHTML = Object.entries(OS_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+    sel.value = d.os || "windows";
+    sel.onchange = async () => {
+      try { await ensureUnlocked(); await cmd({ cmd:"device_os", n:d.n, os:sel.value }); await waitStatus(["ok"], 5000); busy(null); refreshStatus(); }
+      catch (e) { busy(null); alert(e.message); }
+    };
+    box.appendChild(row);
+  }
+}
+
+function renderSmart() {
+  const S = config.smart;
+  $("smEnabled").checked = !!S.enabled; $("smFields").classList.toggle("hide", !S.enabled);
+  $("smHost").value = S.host || ""; $("smPort").value = S.port || 1883; $("smUser").value = S.user || ""; $("smPass").value = S.pass || "";
+  $("smTls").checked = !!S.tls; $("smHa").checked = S.ha !== false;
+  $("smPrefix").value = S.prefix || "dsgv"; $("smHaPrefix").value = S.haPrefix || "homeassistant"; $("smHaPrefix").disabled = S.ha === false;
+  renderSmartStatus();
+}
+function renderSmartStatus() {
+  const id = lastStatus?.smartId || "<device id>";
+  $("smTopics").textContent = `${config?.smart?.prefix || "dsgv"}/${id}/…`;
+  $("smStatus").textContent = lastStatus?.smart || (chr.ctrl ? "–" : "connect to see");
 }
 
 function onDisconnected() { chr = {}; pill("Disconnected", "bad"); busy(null); renderFirmware(); }
@@ -561,143 +666,275 @@ function disconnect() {
 }
 
 // ---------- Config model ----------
+// Settings from firmware before 0.9.1 (and old backups) have key "layers" and menu "folders";
+// show them as pages (the firmware converts them the same way).
+function legacyToPages(c) {
+  if (c.pages || !(c.layers || c.menu)) return;
+  const kc = c.keyCount === 6 ? 6 : 12, rest6 = [3, 7, 8, 9, 10, 11];
+  const layers = c.layers || [];
+  c.pages = layers.map(L => {
+    const keys = L.keys || [], items = [];
+    for (let n = 0; n < NKEYS; n++) {
+      const k = kc === 6 ? (n < 6 ? Math.floor(n / 3) * 4 + (n % 3) : rest6[n - 6]) : n;
+      items.push(keys[k] || defaultKey());
+    }
+    return { name:L.name || "PAGE", color:L.color || "#FFFFFF", keys:true, menu:false, cycle:true, items };
+  });
+  for (const F of c.menu || []) {
+    if (c.pages.length >= MAX_PAGES) break;
+    let name = F.name || "Folder";
+    if (layers.some(L => (L.name || "").toLowerCase() === name.toLowerCase())) name += " menu";
+    c.pages.push({ name:name.slice(0, 15), color:"#FFFFFF", keys:false, menu:true, cycle:false, items:F.items || [] });
+  }
+  delete c.layers; delete c.menu;
+  if (c.knob?.hold === "layer") c.knob.hold = "cycle";
+}
+
 function loadConfig(c) {
+  legacyToPages(c);
   c.keyCount = c.keyCount === 6 ? 6 : 12;
   c.rememberLayer = c.rememberLayer !== false;
-  c.layers = (c.layers || []).slice(0, MAX_LAYERS);
-  if (!c.layers.length) c.layers.push({ name:"LAYER", color:"#3B82F6", keys:[] });
-  for (const L of c.layers) { L.keys = L.keys || []; while (L.keys.length < NKEYS) L.keys.push(defaultKey()); }
-  c.menu = (c.menu || []).slice(0, MAX_FOLDERS);
-  for (const F of c.menu) F.items = (F.items || []).slice(0, MAX_ITEMS);
-  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"switch", reverse:false, steps:4 }, c.knob);
+  c.pages = (c.pages || []).slice(0, MAX_PAGES);
+  if (!c.pages.length) c.pages.push({ name:"KEYS", color:"#3B82F6", keys:true, menu:false, cycle:true, items:[] });
+  for (const P of c.pages) {
+    P.items = (P.items || []).slice(0, PAGE_ITEMS);
+    while (P.items.length < PAGE_ITEMS) P.items.push(defaultKey());
+    P.keys = !!P.keys; P.menu = !!P.menu; P.cycle = P.keys && !!P.cycle;
+    P.color = P.color || "#FFFFFF";
+  }
+  c.favorites = (c.favorites || []).filter(f => Array.isArray(f) && c.pages[f[0]] && c.pages[f[0]].items[f[1]]?.a !== "none").slice(0, MAX_FAVS);
+  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"cycle", reverse:false, steps:4 }, c.knob);
+  if (c.knob.hold === "layer") c.knob.hold = "cycle";
   c.joystick = Object.assign({ enabled:false, mode:"mouse", speed:5, invertX:false, invertY:false, swapXY:false }, c.joystick);
   c.display = Object.assign({ type:"auto", addr:60, rotate:0 }, c.display);
   c.bridge = Object.assign({ type:"none", rx:36, tx:5, baud:115200 }, c.bridge);
   c.boot = Object.assign({ show:true, title:"DSGV", subtitle:"De-socko Global Ventures", tagline:"Smart tech, made simple" }, c.boot);
   c.wifi = (c.wifi || []).slice(0, MAX_WIFI);
   c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };
-  config = c; layerIdx = 0; keyIdx = 0; folderIdx = 0; itemIdx = -1; editing = "key"; dirty = false;
+  c.smart = Object.assign({ enabled:false, host:"", port:1883, tls:false, user:"", pass:"", prefix:"dsgv", ha:true, haPrefix:"homeassistant" }, c.smart);
+  config = c; pageIdx = Math.max(0, c.pages.findIndex(P => P.keys)); slotIdx = 0; dirty = false;
   $("editor").classList.remove("hide"); $("saveBar").classList.remove("hide");
   renderAll();
 }
+
+// Firmware older than 0.9.1 has no pages: show settings, but don't send pages to it
+function fwTooOld() { return !!(info && isNewer("0.9.1", info.fw)); }
+
+const SMART_ID = /^[a-z0-9_]{1,24}$/;
+function slug(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24); }
 
 function checkAction(k, where) {
   if (k.a === "combo" && !k.k) return `${where}: choose a key.`;
   if ((k.a === "text" || k.a === "run") && !k.t) return `${where}: text is empty.`;
   if (k.a === "ai" && !k.t) return `${where}: the AI prompt is empty.`;
+  if (k.a === "smart" && !SMART_ID.test(k.id || "")) return `${where}: the smart home ID must be 1-24 characters a-z, 0-9 or _.`;
+  if (k.a === "layer" && k.k !== "next") {
+    const P = config.pages[parseInt(k.k) - 1];
+    if (!P || !P.keys) return `${where}: it switches to a page that isn't on the keys.`;
+  }
   return null;
 }
 
+function slotName(P, i) { return P.keys && i < keyCount() ? `key ${i + 1}` : `action ${i + 1}`; }
+
 function validate() {
-  for (const L of config.layers)
-    for (const [i, k] of L.keys.entries()) { const p = checkAction(k, `Layer "${L.name}", key ${i + 1}`); if (p) return p; }
-  for (const F of config.menu) {
-    for (const [i, k] of F.items.entries()) {
-      if (k.a === "none") return `Menu "${F.name}", item ${i + 1}: choose what it does (or delete it).`;
-      const p = checkAction(k, `Menu "${F.name}", item ${i + 1}`); if (p) return p;
+  if (!config.pages.some(P => P.keys)) return "At least one page must be on the keys.";
+  const smartIds = {};
+  for (const P of config.pages) {
+    if (!P.name.trim()) return "Every page needs a name.";
+    for (const [i, k] of P.items.entries()) {
+      if (k.a === "none") continue;
+      const p = checkAction(k, `Page "${P.name}", ${slotName(P, i)}`); if (p) return p;
+      if (k.a === "smart") {
+        const mode = k.k === "switch" ? "switch" : "button";
+        if (smartIds[k.id] && smartIds[k.id] !== mode) return `Smart home ID "${k.id}" is used as both a button and a switch.`;
+        smartIds[k.id] = mode;
+      }
     }
   }
   if (config.knob.click !== "menu" && !["menu","switch"].includes(config.knob.hold)) return "The knob menu must stay on click or hold (Open menu or Quick switch).";
+  if (config.knob.hold === "cycle" && !config.pages.some(P => P.cycle)) return "Holding the knob steps through the hold cycle, but no page is in it. Tick “In the hold cycle” on a key page, or change the knob's Hold.";
   if (["ch9350","uart_hid"].includes(config.bridge.type) && config.bridge.rx === config.bridge.tx) return "Adapter RX and TX must be different pins.";
   if (config.ai.url && !config.ai.url.startsWith("https://")) return "AI URL must start with https://";
+  const sm = config.smart;
+  if (sm.enabled) {
+    if (!sm.host || /:\/\//.test(sm.host)) return "Smart home: enter the broker address only (e.g. 192.168.1.10).";
+    if (!(sm.port >= 1 && sm.port <= 65535)) return "Smart home: the port must be 1-65535.";
+    if (!/^[^/+# ]{1,32}$/.test(sm.prefix) || (sm.ha && !/^[^/+# ]{1,32}$/.test(sm.haPrefix))) return "Smart home: prefixes must be one word without / + # or spaces.";
+    if (!config.wifi.length) return "Smart home needs Wi-Fi: add your network in the Wi-Fi section.";
+  }
   return null;
 }
 
-// ---------- Rendering ----------
-function renderAll() { renderTabs(); renderLayer(); renderMenu(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); }
+// Page indices are stored in favourites and "put page N on the keys" actions: keep them right
+// when pages are moved or deleted. map(oldIndex) -> newIndex or -1 (deleted).
+function remapPages(map) {
+  for (const P of config.pages)
+    for (const k of P.items)
+      if (k.a === "layer" && k.k !== "next") {
+        const n = map(parseInt(k.k) - 1);
+        if (n < 0) { k.k = "next"; } else k.k = String(n + 1);
+      }
+  config.favorites = config.favorites.map(([p, i]) => [map(p), i]).filter(([p]) => p >= 0);
+}
 
-function renderTabs() {
-  const t = $("tabs"); t.innerHTML = "";
-  config.layers.forEach((L, i) => {
+// ---------- Rendering ----------
+function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); }
+
+function renderOldFw() {
+  const old = fwTooOld();
+  $("oldFw").classList.toggle("hide", !old);
+  if (old) $("oldFwVer").textContent = info.fw;
+  $("btnSave").disabled = old;
+}
+
+function pageBadge(P) { return (P.keys ? "⌨" : "") + (P.menu ? "☰" : "") + (P.cycle ? "↻" : ""); }
+
+function renderPageTabs() {
+  const t = $("pageTabs"); t.innerHTML = "";
+  config.pages.forEach((P, i) => {
     const b = document.createElement("button");
-    b.className = "tab" + (i === layerIdx ? " active" : "");
-    b.textContent = L.name || `Layer ${i + 1}`;
-    b.onclick = () => { layerIdx = i; keyIdx = 0; editing = "key"; renderAll(); };
+    b.className = "tab" + (i === pageIdx ? " active" : "");
+    b.textContent = `${P.name || "Page " + (i + 1)} ${pageBadge(P)}`;
+    b.onclick = () => { pageIdx = i; slotIdx = firstSlot(); renderPageTabs(); renderPage(); renderEditor(); };
     t.appendChild(b);
   });
-  $("btnAddLayer").disabled = config.layers.length >= MAX_LAYERS;
-  $("btnDelLayer").disabled = config.layers.length <= 1;
+  $("btnAddPage").disabled = config.pages.length >= MAX_PAGES;
+  $("btnDelPage").disabled = config.pages.length <= 1;
+  $("btnPageLeft").disabled = pageIdx === 0;
+  $("btnPageRight").disabled = pageIdx >= config.pages.length - 1;
 }
+
+function curPage() { return config.pages[pageIdx]; }
+// first slot to edit when a page is opened: key 1, or the first menu action
+function firstSlot() {
+  const P = curPage();
+  if (P.keys) return 0;
+  const i = P.items.findIndex(k => k.a !== "none");
+  return i < 0 ? -1 : i;
+}
+// slots shown in the list: the ones after the keys (key pages) or all used ones (menu-only pages)
+function listStart() { return curPage().keys ? keyCount() : 0; }
 
 function actSummary(k) { return k.a === "none" ? "—" : (k.tag || "?"); }
 
-function renderLayer() {
-  const L = config.layers[layerIdx];
-  $("layerName").value = L.name; $("layerColor").value = (L.color || "#ffffff").toLowerCase();
+function renderPage() {
+  const P = curPage();
+  $("pageName").value = P.name; $("pageColor").value = (P.color || "#ffffff").toLowerCase();
+  $("pgKeys").checked = P.keys; $("pgMenu").checked = P.menu; $("pgCycle").checked = P.cycle; $("pgCycle").disabled = !P.keys;
+  $("keysPart").classList.toggle("hide", !P.keys);
   const g = $("grid"); g.innerHTML = ""; g.classList.toggle("g6", keyCount() === 6);
-  for (let n = 0; n < keyCount(); n++) {
-    const i = keyIndex(n), k = L.keys[i];
+  if (P.keys) for (let n = 0; n < keyCount(); n++) {
+    const k = P.items[n];
     const b = document.createElement("button");
-    b.className = "key" + (editing === "key" && i === keyIdx ? " sel" : "") + (k.a === "none" ? " empty" : "");
+    b.className = "key" + (n === slotIdx ? " sel" : "") + (k.a === "none" ? " empty" : "");
     b.innerHTML = `<b></b><span></span>`;
     b.querySelector("b").textContent = actSummary(k);
     b.querySelector("span").textContent = k.label || `Key ${n + 1}`;
-    b.onclick = () => { editing = "key"; keyIdx = i; renderLayer(); renderMenu(); renderEditor(); scrollToEditor(); };
+    b.onclick = () => { slotIdx = n; renderPage(); renderEditor(); scrollToEditor(); };
     g.appendChild(b);
   }
-}
-
-function renderMenu() {
-  const t = $("folderTabs"); t.innerHTML = "";
-  config.menu.forEach((F, i) => {
-    const b = document.createElement("button");
-    b.className = "tab" + (i === folderIdx ? " active" : "");
-    b.textContent = F.name || `Folder ${i + 1}`;
-    b.onclick = () => { folderIdx = i; itemIdx = -1; if (editing === "item") editing = "key"; renderMenu(); renderEditor(); renderLayer(); };
-    t.appendChild(b);
-  });
-  const F = config.menu[folderIdx];
-  $("folderName").disabled = !F; $("btnDelFolder").disabled = !F; $("btnAddItem").disabled = !F || F.items.length >= MAX_ITEMS;
-  $("btnAddFolder").disabled = config.menu.length >= MAX_FOLDERS;
-  $("folderName").value = F ? F.name : "";
+  const start = listStart();
+  $("listTitle").textContent = P.keys ? (P.menu ? "More actions — only in the knob menu" : "More actions (shown only if the page is also in the knob menu)") : "Actions";
   const list = $("itemList"); list.innerHTML = "";
-  if (!F) { list.innerHTML = `<p class="muted">No folders yet — tap “+ Folder”.</p>`; return; }
-  if (!F.items.length) list.innerHTML = `<p class="muted">Empty folder — tap “+ Add action”.</p>`;
-  F.items.forEach((it, i) => {
+  const used = [];
+  for (let i = start; i < PAGE_ITEMS; i++) if (P.items[i].a !== "none") used.push(i);
+  if (!used.length) list.innerHTML = `<p class="muted">None yet — tap “+ Add action”.</p>`;
+  used.forEach((i, pos) => {
+    const it = P.items[i];
     const row = document.createElement("div");
-    row.className = "item" + (editing === "item" && i === itemIdx ? " sel" : "");
+    row.className = "item" + (i === slotIdx ? " sel" : "");
     row.innerHTML = `<span class="name"></span><span class="kind"></span><button title="Move up">↑</button><button title="Move down">↓</button><button class="danger" title="Delete">✕</button>`;
-    row.querySelector(".name").textContent = it.label || "(no name)";
+    row.querySelector(".name").textContent = (isFav(pageIdx, i) ? "★ " : "") + (it.label || "(no name)");
     row.querySelector(".kind").textContent = ACT_NAMES[it.a] || it.a;
     const [up, down, del] = row.querySelectorAll("button");
-    row.onclick = () => { editing = "item"; itemIdx = i; renderMenu(); renderLayer(); renderEditor(); scrollToEditor(); };
-    up.onclick = e => { e.stopPropagation(); if (i > 0) { [F.items[i-1], F.items[i]] = [F.items[i], F.items[i-1]]; itemIdx = i - 1; markDirty(); renderMenu(); } };
-    down.onclick = e => { e.stopPropagation(); if (i < F.items.length - 1) { [F.items[i+1], F.items[i]] = [F.items[i], F.items[i+1]]; itemIdx = i + 1; markDirty(); renderMenu(); } };
-    del.onclick = e => { e.stopPropagation(); F.items.splice(i, 1); if (editing === "item") { editing = "key"; itemIdx = -1; } markDirty(); renderMenu(); renderEditor(); };
+    const swap = (a, b) => { moveSlot(a, b); slotIdx = b; markDirty(); renderPage(); renderFavs(); renderEditor(); };
+    row.onclick = () => { slotIdx = i; renderPage(); renderEditor(); scrollToEditor(); };
+    up.onclick = e => { e.stopPropagation(); if (pos > 0) swap(i, used[pos - 1]); };
+    down.onclick = e => { e.stopPropagation(); if (pos < used.length - 1) swap(i, used[pos + 1]); };
+    del.onclick = e => { e.stopPropagation(); deleteSlot(i); };
+    list.appendChild(row);
+  });
+  $("btnAddItem").disabled = !P.items.slice(start).some(k => k.a === "none");
+}
+
+// swap two slots of the current page, keeping favourites pointing at the same actions
+function moveSlot(a, b) {
+  const P = curPage();
+  [P.items[a], P.items[b]] = [P.items[b], P.items[a]];
+  config.favorites = config.favorites.map(([p, i]) => p !== pageIdx ? [p, i] : [p, i === a ? b : i === b ? a : i]);
+}
+
+function deleteSlot(i) {
+  const P = curPage();
+  config.favorites = config.favorites.filter(([p, j]) => !(p === pageIdx && j === i));
+  P.items[i] = defaultKey();
+  // keep the list compact: move the following actions up
+  for (let j = i; j < PAGE_ITEMS - 1; j++) if (j >= listStart() && P.items[j].a === "none" && P.items[j + 1].a !== "none") moveSlot(j, j + 1);
+  slotIdx = firstSlot(); markDirty(); renderPage(); renderFavs(); renderEditor();
+}
+
+function isFav(p, i) { return config.favorites.some(f => f[0] === p && f[1] === i); }
+
+function renderFavs() {
+  const list = $("favList"); list.innerHTML = "";
+  if (!config.favorites.length) { list.innerHTML = `<p class="muted" style="margin:0">None yet.</p>`; return; }
+  config.favorites.forEach(([p, i], pos) => {
+    const k = config.pages[p].items[i];
+    const row = document.createElement("div"); row.className = "item";
+    row.innerHTML = `<span class="name"></span><span class="kind"></span><button title="Move up">↑</button><button title="Move down">↓</button><button class="danger" title="Unpin">✕</button>`;
+    row.querySelector(".name").textContent = "★ " + (k.label || "(no name)");
+    row.querySelector(".kind").textContent = config.pages[p].name;
+    const [up, down, del] = row.querySelectorAll("button");
+    const F = config.favorites;
+    row.onclick = () => { pageIdx = p; slotIdx = i; renderPageTabs(); renderPage(); renderEditor(); scrollToEditor(); };
+    up.onclick = e => { e.stopPropagation(); if (pos > 0) { [F[pos - 1], F[pos]] = [F[pos], F[pos - 1]]; markDirty(); renderFavs(); } };
+    down.onclick = e => { e.stopPropagation(); if (pos < F.length - 1) { [F[pos + 1], F[pos]] = [F[pos], F[pos + 1]]; markDirty(); renderFavs(); } };
+    del.onclick = e => { e.stopPropagation(); F.splice(pos, 1); markDirty(); renderFavs(); renderPage(); renderEditor(); };
     list.appendChild(row);
   });
 }
 
 function scrollToEditor() { $("actionEditor").scrollIntoView({ behavior:"smooth", block:"start" }); }
 
-function target() {
-  if (editing === "item") { const F = config.menu[folderIdx]; if (F && F.items[itemIdx]) return F.items[itemIdx]; editing = "key"; }
-  return config.layers[layerIdx].keys[keyIdx];
-}
+function target() { const P = curPage(); return slotIdx >= 0 ? P.items[slotIdx] : null; }
 
 function renderEditor() {
-  const k = target(), isItem = editing === "item";
-  $("editTitle").textContent = isItem ? `Menu action: ${config.menu[folderIdx].name} › ${k.label || "(no name)"}`
-    : `Key ${keyCount() === 6 ? [0,1,2,4,5,6].indexOf(keyIdx) + 1 : keyIdx + 1} · layer ${config.layers[layerIdx].name}`;
+  const k = target(), P = curPage();
+  $("actionEditor").classList.toggle("hide", !k);
+  if (!k) return;
+  const onKey = P.keys && slotIdx < keyCount();
+  $("editTitle").textContent = onKey ? `Key ${slotIdx + 1} · ${P.name}` : `Action · ${P.name} › ${k.label || "(no name)"}`;
   $("act").value = k.a;
-  $("act").querySelector('option[value="none"]').disabled = isItem;
+  $("act").querySelector('option[value="none"]').disabled = !onKey;
   const show = (id, on) => $(id).classList.toggle("hide", !on);
   show("fCombo", k.a === "combo"); show("fText", ["text","run","ai"].includes(k.a)); show("fMedia", k.a === "media");
-  show("fMouse", k.a === "mouse"); show("fLayer", k.a === "layer"); show("fHost", k.a === "host"); show("tagBox", !isItem);
+  show("fMouse", k.a === "mouse"); show("fLayer", k.a === "layer"); show("fHost", k.a === "host");
+  show("fOs", k.a === "os"); show("fSmart", k.a === "smart"); show("fAdapt", ["combo","run"].includes(k.a));
+  show("tagBox", onKey); show("favBox", k.a !== "none");
   const mods = (k.m || "").split("+");
   document.querySelectorAll("[data-mod]").forEach(cb => cb.checked = mods.includes(cb.dataset.mod));
   $("keyName").value = k.a === "combo" ? (k.k || "") : "";
   $("mediaName").value = k.a === "media" ? (k.k || "play") : "play";
   $("mouseName").value = k.a === "mouse" ? (k.k || "left") : "left";
+  $("layerTarget").innerHTML = `<option value="next">Next page in the hold cycle</option>` +
+    config.pages.map((Q, i) => Q.keys ? `<option value="${i + 1}"></option>` : "").join("");
+  [...$("layerTarget").options].slice(1).forEach(o => o.textContent = config.pages[o.value - 1].name);
   $("layerTarget").value = k.a === "layer" ? (k.k || "next") : "next";
   $("hostTarget").value = k.a === "host" ? (k.k || "next") : "next";
+  $("osName").value = k.a === "os" ? (k.k || "windows") : "windows";
+  $("smartMode").value = k.k === "switch" ? "switch" : "button";
+  $("smartId").value = k.a === "smart" ? (k.id || "") : "";
+  $("adapt").checked = k.adapt !== false;
   $("text").value = k.t || "";
   show("fNl", k.a === "text");
   $("textNl").value = k.nl || "enter";
   $("textLabel").textContent = k.a === "run" ? "Command to run" : k.a === "ai" ? "Prompt" : "Text to type";
-  $("textHint").textContent = k.a === "run" ? "Typed into the Win+R box. End with a new line to press Enter (e.g. cmd /k ipconfig /all)."
+  $("textHint").textContent = k.a === "run" ? "Opens the run box of the device's system (Win+R on Windows, Spotlight on a Mac or iPad, Alt+F2 on Linux), then types this. End with a new line to press Enter."
     : k.a === "ai" ? "Sent to your AI provider; the reply is typed where your cursor is. Click the knob to stop it. New lines follow the AI setting below." : "Uses a US keyboard layout on the computer.";
   $("tag").value = k.tag || ""; $("label").value = k.label || "";
+  $("fav").checked = isFav(pageIdx, slotIdx);
+  $("fav").disabled = !$("fav").checked && config.favorites.length >= MAX_FAVS;
 }
 
 function renderKnob() {
@@ -762,14 +999,17 @@ function renderAi() {
 }
 
 // ---------- Editor events ----------
-function updateTarget(fn) { fn(target()); markDirty(); renderLayer(); renderMenu(); }
+function updateTarget(fn) { const k = target(); if (!k) return; fn(k); markDirty(); renderPage(); renderFavs(); }
 
 $("act").onchange = e => updateTarget(k => {
-  for (const f of ["m","k","t","nl"]) delete k[f];
+  for (const f of ["m","k","t","nl","id","adapt"]) delete k[f];
   k.a = e.target.value;
   if (k.a === "media") k.k = "play";
   if (k.a === "mouse") k.k = "left";
   if (k.a === "layer" || k.a === "host") k.k = "next";
+  if (k.a === "os") k.k = "windows";
+  if (k.a === "smart") { k.k = "button"; k.id = slug(k.label); }   // the ID follows the name until you edit it
+  if (k.a === "none") config.favorites = config.favorites.filter(([p, i]) => !(p === pageIdx && i === slotIdx));
   renderEditor();
 });
 document.querySelectorAll("[data-mod]").forEach(cb => cb.onchange = () => updateTarget(k => {
@@ -780,37 +1020,84 @@ $("mediaName").onchange = e => updateTarget(k => k.k = e.target.value);
 $("mouseName").onchange = e => updateTarget(k => k.k = e.target.value);
 $("layerTarget").onchange = e => updateTarget(k => k.k = e.target.value);
 $("hostTarget").onchange = e => updateTarget(k => k.k = e.target.value);
+$("osName").onchange = e => updateTarget(k => k.k = e.target.value);
+$("smartMode").onchange = e => updateTarget(k => k.k = e.target.value);
+$("smartId").oninput = e => { const v = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"); e.target.value = v; updateTarget(k => k.id = v); };
+$("adapt").onchange = e => updateTarget(k => { if (e.target.checked) delete k.adapt; else k.adapt = false; });
 $("text").oninput = e => updateTarget(k => k.t = e.target.value);
 $("textNl").onchange = e => updateTarget(k => { if (e.target.value === "enter") delete k.nl; else k.nl = e.target.value; });
 $("tag").oninput = e => { e.target.value = e.target.value.toUpperCase(); updateTarget(k => k.tag = e.target.value); };
-$("label").oninput = e => updateTarget(k => k.label = e.target.value);
-
-$("layerName").oninput = e => { config.layers[layerIdx].name = e.target.value.toUpperCase(); e.target.value = config.layers[layerIdx].name; markDirty(); renderTabs(); };
-$("layerColor").oninput = e => { config.layers[layerIdx].color = e.target.value.toUpperCase(); markDirty(); };
-$("btnAddLayer").onclick = () => {
-  config.layers.push({ name:`LAYER${config.layers.length + 1}`, color:"#22C55E", keys:Array.from({ length:NKEYS }, defaultKey) });
-  layerIdx = config.layers.length - 1; keyIdx = 0; editing = "key"; markDirty(); renderAll();
-};
-$("btnDelLayer").onclick = () => {
-  if (!confirm(`Delete layer "${config.layers[layerIdx].name}"?`)) return;
-  config.layers.splice(layerIdx, 1); layerIdx = 0; keyIdx = 0; editing = "key"; markDirty(); renderAll();
+$("label").oninput = e => updateTarget(k => {
+  if (k.a === "smart" && (!k.id || k.id === slug(k.label))) { k.id = slug(e.target.value) || k.id; $("smartId").value = k.id; }
+  k.label = e.target.value;
+});
+$("fav").onchange = e => {
+  if (e.target.checked) { if (config.favorites.length < MAX_FAVS) config.favorites.push([pageIdx, slotIdx]); }
+  else config.favorites = config.favorites.filter(([p, i]) => !(p === pageIdx && i === slotIdx));
+  markDirty(); renderPage(); renderFavs(); renderEditor();
 };
 
-$("folderName").oninput = e => { const F = config.menu[folderIdx]; if (F) { F.name = e.target.value; markDirty(); renderMenu(); $("folderName").focus(); } };
-$("btnAddFolder").onclick = () => {
-  config.menu.push({ name:`Folder ${config.menu.length + 1}`, items:[] });
-  folderIdx = config.menu.length - 1; itemIdx = -1; markDirty(); renderMenu();
+$("pageName").oninput = e => { curPage().name = e.target.value; markDirty(); renderPageTabs(); };
+$("pageColor").oninput = e => { curPage().color = e.target.value.toUpperCase(); markDirty(); };
+$("pgKeys").onchange = e => {
+  const P = curPage();
+  if (!e.target.checked && config.pages.filter(Q => Q.keys).length === 1) { e.target.checked = true; return alert("At least one page must stay on the keys."); }
+  if (!e.target.checked && config.pages.some(Q => Q.items.some(k => k.a === "layer" && k.k === String(pageIdx + 1))) &&
+      !confirm(`Some keys put "${P.name}" on the keys. Take it off the keys anyway? Those keys will change to “next page”.`)) { e.target.checked = true; return; }
+  P.keys = e.target.checked;
+  if (!P.keys) { P.cycle = false; for (const Q of config.pages) for (const k of Q.items) if (k.a === "layer" && k.k === String(pageIdx + 1)) k.k = "next"; }
+  else P.cycle = true;
+  slotIdx = firstSlot(); markDirty(); renderPageTabs(); renderPage(); renderEditor();
 };
-$("btnDelFolder").onclick = () => {
-  const F = config.menu[folderIdx]; if (!F || !confirm(`Delete folder "${F.name}" and its ${F.items.length} actions?`)) return;
-  config.menu.splice(folderIdx, 1); folderIdx = 0; itemIdx = -1; if (editing === "item") editing = "key";
-  markDirty(); renderMenu(); renderEditor();
+$("pgMenu").onchange = e => { curPage().menu = e.target.checked; markDirty(); renderPageTabs(); renderPage(); };
+$("pgCycle").onchange = e => { curPage().cycle = e.target.checked && curPage().keys; markDirty(); renderPageTabs(); };
+$("btnAddPage").onclick = () => {
+  if (config.pages.length >= MAX_PAGES) return;
+  config.pages.push({ name:`Page ${config.pages.length + 1}`, color:"#22C55E", keys:false, menu:true, cycle:false, items:Array.from({ length:PAGE_ITEMS }, defaultKey) });
+  pageIdx = config.pages.length - 1; slotIdx = -1; markDirty(); renderAll();
 };
+$("btnDelPage").onclick = () => {
+  const P = curPage();
+  if (config.pages.length <= 1) return;
+  if (P.keys && config.pages.filter(Q => Q.keys).length === 1) return alert("This is the only page on the keys. Put another page on the keys first.");
+  if (!confirm(`Delete page "${P.name}" and its ${P.items.filter(k => k.a !== "none").length} actions?`)) return;
+  const del = pageIdx;
+  config.pages.splice(del, 1);
+  remapPages(i => i === del ? -1 : i > del ? i - 1 : i);
+  pageIdx = 0; slotIdx = firstSlot(); markDirty(); renderAll();
+};
+function movePage(dir) {
+  const a = pageIdx, b = pageIdx + dir;
+  if (b < 0 || b >= config.pages.length) return;
+  [config.pages[a], config.pages[b]] = [config.pages[b], config.pages[a]];
+  remapPages(i => i === a ? b : i === b ? a : i);
+  pageIdx = b; markDirty(); renderAll();
+}
+$("btnPageLeft").onclick = () => movePage(-1);
+$("btnPageRight").onclick = () => movePage(1);
 $("btnAddItem").onclick = () => {
-  const F = config.menu[folderIdx]; if (!F || F.items.length >= MAX_ITEMS) return;
-  F.items.push({ a:"combo", m:"ctrl", k:"c", label:"New action" });
-  editing = "item"; itemIdx = F.items.length - 1; markDirty(); renderMenu(); renderLayer(); renderEditor(); scrollToEditor();
+  const P = curPage(), start = listStart();
+  // add after the last used action, so the list stays in order
+  let last = start - 1;
+  for (let i = start; i < PAGE_ITEMS; i++) if (P.items[i].a !== "none") last = i;
+  let i = last + 1;
+  if (i >= PAGE_ITEMS) i = P.items.findIndex((k, j) => j >= start && k.a === "none");
+  if (i < 0 || i >= PAGE_ITEMS) return;
+  P.items[i] = { a:"combo", m:"ctrl", k:"c", label:"New action" };
+  slotIdx = i; markDirty(); renderPage(); renderEditor(); scrollToEditor();
 };
+
+$("smEnabled").onchange = e => { config.smart.enabled = e.target.checked; markDirty(); renderSmart(); };
+$("smHost").oninput = e => { config.smart.host = e.target.value.trim(); markDirty(); };
+$("smPort").oninput = e => { config.smart.port = parseInt(e.target.value) || 0; markDirty(); };
+$("smUser").oninput = e => { config.smart.user = e.target.value; markDirty(); };
+$("smPass").oninput = e => { config.smart.pass = e.target.value; markDirty(); };
+$("smPass").onfocus = e => { if (e.target.value === MASK) e.target.select(); };
+$("smTls").onchange = e => { config.smart.tls = e.target.checked; if (e.target.checked && config.smart.port === 1883) config.smart.port = 8883;
+  if (!e.target.checked && config.smart.port === 8883) config.smart.port = 1883; markDirty(); renderSmart(); };
+$("smHa").onchange = e => { config.smart.ha = e.target.checked; markDirty(); renderSmart(); };
+$("smPrefix").oninput = e => { config.smart.prefix = e.target.value.trim(); markDirty(); renderSmartStatus(); };
+$("smHaPrefix").oninput = e => { config.smart.haPrefix = e.target.value.trim(); markDirty(); };
 
 for (const [id, field] of [["knobTurn","turn"],["knobClick","click"],["knobHold","hold"]])
   $(id).onchange = e => { config.knob[field] = e.target.value; markDirty(); };
@@ -825,10 +1112,11 @@ $("joySwap").onchange = e => { config.joystick.swapXY = e.target.checked; markDi
 $("rememberLayer").onchange = e => { config.rememberLayer = e.target.checked; markDirty(); };
 
 $("keyCount").onchange = e => {
-  config.keyCount = parseInt(e.target.value); keyIdx = keyIndex(0); editing = "key";
-  if (keyCount() === 12 && [27,14].includes(config.bridge.rx)) config.bridge.rx = 36;
-  if (keyCount() === 12 && [27,14].includes(config.bridge.tx)) config.bridge.tx = 5;
-  markDirty(); renderLayer(); renderEditor(); renderHardware();
+  config.keyCount = parseInt(e.target.value); slotIdx = firstSlot();
+  const P = boardPins(), rx = info?.rxPins || DEFAULT_RX, tx = info?.txPins || DEFAULT_TX;
+  if (keyCount() === 12 && P.freed6.includes(config.bridge.rx)) config.bridge.rx = rx[0];
+  if (keyCount() === 12 && P.freed6.includes(config.bridge.tx)) config.bridge.tx = tx[0];
+  markDirty(); renderPage(); renderEditor(); renderHardware();
 };
 $("dispType").onchange = e => { config.display.type = e.target.value; markDirty(); };
 $("dispAddr").onchange = e => { config.display.addr = parseInt(e.target.value); markDirty(); };
@@ -890,48 +1178,31 @@ $("btnAsk").onclick = ask;
 $("btnAskStop").onclick = () => cmd({ cmd:"ai_cancel" }).catch(() => {});
 
 // ---------- Phone & TV presets ----------
-const PRESETS = {"layer": {"name": "ANDROID", "color": "#3DDC84", "keys": [{"a": "media", "k": "home", "tag": "HOME", "label": "Home"}, {"a": "media", "k": "back", "tag": "BACK", "label": "Back"}, {"a": "combo", "m": "alt", "k": "tab", "tag": "APPS", "label": "Recent Apps"}, {"a": "combo", "m": "win", "k": "n", "tag": "NOTIF", "label": "Notifications"}, {"a": "combo", "k": "printscreen", "tag": "SHOT", "label": "Screenshot"}, {"a": "media", "k": "sleep", "tag": "LOCK", "label": "Lock Phone"}, {"a": "media", "k": "volup", "tag": "PHOTO", "label": "Camera Shutter"}, {"a": "media", "k": "assist", "tag": "ASST", "label": "Assistant"}, {"a": "media", "k": "prev", "tag": "PREV", "label": "Previous Track"}, {"a": "media", "k": "play", "tag": "PLAY", "label": "Play / Pause"}, {"a": "media", "k": "next", "tag": "NEXT", "label": "Next Track"}, {"a": "media", "k": "search", "tag": "SRCH", "label": "Search"}]}, "folders": [{"name": "Android", "items": [{"a": "media", "k": "home", "label": "Home"}, {"a": "media", "k": "back", "label": "Back"}, {"a": "combo", "m": "alt", "k": "tab", "label": "Recent Apps"}, {"a": "combo", "m": "win", "k": "n", "label": "Notifications"}, {"a": "combo", "k": "printscreen", "label": "Screenshot"}, {"a": "media", "k": "sleep", "label": "Lock Phone"}, {"a": "media", "k": "volup", "label": "Camera Shutter"}, {"a": "media", "k": "assist", "label": "Assistant"}, {"a": "media", "k": "search", "label": "Search"}, {"a": "media", "k": "power", "label": "Screen On / Off"}, {"a": "combo", "m": "win", "k": "i", "label": "Settings (Android 14+)"}, {"a": "media", "k": "brightup", "label": "Brightness +"}, {"a": "media", "k": "brightdown", "label": "Brightness -"}, {"a": "media", "k": "browser", "label": "Browser"}, {"a": "media", "k": "calc", "label": "Calculator"}, {"a": "combo", "m": "win", "k": "slash", "label": "Shortcut List"}]}, {"name": "TV Remote", "items": [{"a": "combo", "k": "up", "label": "Up"}, {"a": "combo", "k": "down", "label": "Down"}, {"a": "combo", "k": "left", "label": "Left"}, {"a": "combo", "k": "right", "label": "Right"}, {"a": "combo", "k": "enter", "label": "OK / Select"}, {"a": "media", "k": "back", "label": "Back"}, {"a": "media", "k": "home", "label": "Home"}, {"a": "media", "k": "play", "label": "Play / Pause"}, {"a": "media", "k": "rewind", "label": "Rewind"}, {"a": "media", "k": "ffwd", "label": "Fast Forward"}, {"a": "media", "k": "volup", "label": "Volume +"}, {"a": "media", "k": "voldown", "label": "Volume -"}, {"a": "media", "k": "mute", "label": "Mute"}, {"a": "media", "k": "search", "label": "Search"}]}, {"name": "Presenter", "items": [{"a": "combo", "k": "f5", "label": "Start Slideshow"}, {"a": "combo", "m": "shift", "k": "f5", "label": "From This Slide"}, {"a": "combo", "k": "right", "label": "Next Slide"}, {"a": "combo", "k": "left", "label": "Previous Slide"}, {"a": "combo", "k": "b", "label": "Black Screen"}, {"a": "combo", "k": "w", "label": "White Screen"}, {"a": "combo", "k": "esc", "label": "End Slideshow"}, {"a": "combo", "k": "pagedown", "label": "Page Down"}, {"a": "combo", "k": "pageup", "label": "Page Up"}]}]};
+// Generated from the firmware defaults (src/settings.cpp) by tools/sync_presets.py
+const PRESETS = {"pages": [{"name": "ANDROID", "color": "#3DDC84", "keys": true, "menu": false, "cycle": true, "items": [{"a": "media", "k": "home", "tag": "HOME", "label": "Home"}, {"a": "media", "k": "back", "tag": "BACK", "label": "Back"}, {"a": "combo", "m": "alt", "k": "tab", "tag": "APPS", "label": "Recent Apps"}, {"a": "combo", "m": "win", "k": "n", "tag": "NOTIF", "label": "Notifications"}, {"a": "combo", "k": "printscreen", "tag": "SHOT", "label": "Screenshot"}, {"a": "media", "k": "sleep", "tag": "LOCK", "label": "Lock Phone"}, {"a": "media", "k": "volup", "tag": "PHOTO", "label": "Camera Shutter"}, {"a": "media", "k": "assist", "tag": "ASST", "label": "Assistant"}, {"a": "media", "k": "prev", "tag": "PREV", "label": "Previous Track"}, {"a": "media", "k": "play", "tag": "PLAY", "label": "Play / Pause"}, {"a": "media", "k": "next", "tag": "NEXT", "label": "Next Track"}, {"a": "media", "k": "search", "tag": "SRCH", "label": "Search"}]}, {"name": "Android menu", "color": "#3DDC84", "keys": false, "menu": true, "cycle": false, "items": [{"a": "media", "k": "home", "label": "Home"}, {"a": "media", "k": "back", "label": "Back"}, {"a": "combo", "m": "alt", "k": "tab", "label": "Recent Apps"}, {"a": "combo", "m": "win", "k": "n", "label": "Notifications"}, {"a": "combo", "k": "printscreen", "label": "Screenshot"}, {"a": "media", "k": "sleep", "label": "Lock Phone"}, {"a": "media", "k": "volup", "label": "Camera Shutter"}, {"a": "media", "k": "assist", "label": "Assistant"}, {"a": "media", "k": "search", "label": "Search"}, {"a": "media", "k": "power", "label": "Screen On / Off"}, {"a": "combo", "m": "win", "k": "i", "label": "Settings (Android 14+)"}, {"a": "media", "k": "brightup", "label": "Brightness +"}, {"a": "media", "k": "brightdown", "label": "Brightness -"}, {"a": "media", "k": "browser", "label": "Browser"}, {"a": "media", "k": "calc", "label": "Calculator"}, {"a": "combo", "m": "win", "k": "slash", "label": "Shortcut List"}]}, {"name": "TV Remote", "color": "#FF4040", "keys": false, "menu": true, "cycle": false, "items": [{"a": "combo", "k": "up", "label": "Up"}, {"a": "combo", "k": "down", "label": "Down"}, {"a": "combo", "k": "left", "label": "Left"}, {"a": "combo", "k": "right", "label": "Right"}, {"a": "combo", "k": "enter", "label": "OK / Select"}, {"a": "media", "k": "back", "label": "Back"}, {"a": "media", "k": "home", "label": "Home"}, {"a": "media", "k": "play", "label": "Play / Pause"}, {"a": "media", "k": "rewind", "label": "Rewind"}, {"a": "media", "k": "ffwd", "label": "Fast Forward"}, {"a": "media", "k": "volup", "label": "Volume +"}, {"a": "media", "k": "voldown", "label": "Volume -"}, {"a": "media", "k": "mute", "label": "Mute"}, {"a": "media", "k": "search", "label": "Search"}]}, {"name": "Presenter", "color": "#00C0FF", "keys": false, "menu": true, "cycle": false, "items": [{"a": "combo", "k": "f5", "label": "Start Slideshow"}, {"a": "combo", "m": "shift", "k": "f5", "label": "From This Slide"}, {"a": "combo", "k": "right", "label": "Next Slide"}, {"a": "combo", "k": "left", "label": "Previous Slide"}, {"a": "combo", "k": "b", "label": "Black Screen"}, {"a": "combo", "k": "w", "label": "White Screen"}, {"a": "combo", "k": "esc", "label": "End Slideshow"}, {"a": "combo", "k": "pagedown", "label": "Page Down"}, {"a": "combo", "k": "pageup", "label": "Page Up"}]}]};
 $("btnPresets").onclick = () => {
-  if (info && isNewer("0.9.0", info.fw)) return alert(`These controls need MacroPad firmware 0.9.0 or newer (yours is ${info.fw}). Install the update in "Firmware update" first.`);
-  const find = (arr, n) => arr.findIndex(x => (x.name || "").trim().toLowerCase() === n.toLowerCase());
-  const copy = o => JSON.parse(JSON.stringify(o));
+  const find = n => config.pages.findIndex(P => (P.name || "").trim().toLowerCase() === n.toLowerCase());
+  const copy = o => { const c = JSON.parse(JSON.stringify(o)); while (c.items.length < PAGE_ITEMS) c.items.push(defaultKey()); return c; };
   const done = [], skipped = [];
-
-  // ANDROID key layer: add it, or fill an existing one (asks first if it already has keys)
-  const li = find(config.layers, "ANDROID");
-  if (li >= 0) {
-    const keys = config.layers[li].keys;
-    const used = keys.filter(k => k.a && k.a !== "none").length;
-    const oldPreset = keys.some(k => k.a === "combo" && k.m === "win" && ["tab","l","a"].includes(k.k));
-    if (!used || oldPreset || confirm(`Your ANDROID layer already has ${used} key(s) set. Replace them with the phone controls?`)) {
-      config.layers[li] = copy(PRESETS.layer); done.push("ANDROID key layer (filled in)");
-    } else skipped.push("ANDROID layer (kept your keys)");
-  } else if (config.layers.length < MAX_LAYERS) {
-    config.layers.push(copy(PRESETS.layer)); done.push("ANDROID key layer");
-  } else {
-    const last = config.layers[config.layers.length - 1];
-    if (confirm(`You already have 4 key layers (the maximum). Replace the last one, "${last.name}", with the ANDROID layer?`)) {
-      config.layers[config.layers.length - 1] = copy(PRESETS.layer); done.push(`ANDROID key layer (replaced "${last.name}")`);
-    } else skipped.push("ANDROID layer (no free layer)");
+  for (const pre of PRESETS.pages) {
+    const i = find(pre.name);
+    if (i >= 0) {
+      const P = config.pages[i], used = P.items.filter(k => k.a !== "none").length;
+      // pages made by the 0.8 presets used Android 14-only Win-key shortcuts: refresh those without asking
+      const oldPreset = P.items.some(k => k.a === "combo" && k.m === "win" && ["tab","l","a"].includes(k.k));
+      if (!used || oldPreset || confirm(`Your "${P.name}" page already has ${used} action(s). Replace them with the preset?`)) {
+        config.favorites = config.favorites.filter(([p]) => p !== i);
+        const keepFlags = { keys:P.keys || pre.keys, menu:P.menu || pre.menu, cycle:(P.keys || pre.keys) && (P.cycle || pre.cycle) };
+        config.pages[i] = Object.assign(copy(pre), keepFlags); done.push(`${pre.name} (filled in)`);
+      } else skipped.push(`${pre.name} (kept your actions)`);
+    } else if (config.pages.length < MAX_PAGES) {
+      config.pages.push(copy(pre)); done.push(pre.name);
+    } else skipped.push(`${pre.name} (16 pages already — delete one first)`);
   }
-
-  // Menu folders: add, or fill an existing folder of the same name
-  for (const f of PRESETS.folders) {
-    const fi = find(config.menu, f.name);
-    if (fi >= 0) {
-      const n = config.menu[fi].items.length;
-      if (!n || confirm(`Your "${f.name}" menu folder already has ${n} action(s). Replace them with the preset?`)) {
-        config.menu[fi] = copy(f); done.push(`${f.name} menu folder (filled in)`);
-      } else skipped.push(`${f.name} folder (kept your actions)`);
-    } else if (config.menu.length < MAX_FOLDERS) {
-      config.menu.push(copy(f)); done.push(`${f.name} menu folder`);
-    } else skipped.push(`${f.name} folder (menu full — delete a folder first)`);
-  }
-
   if (done.length) {
     markDirty();
-    const ai = find(config.layers, "ANDROID");
-    if (ai >= 0) { layerIdx = ai; keyIdx = 0; editing = "key"; }
+    const ai = find("ANDROID");
+    if (ai >= 0) { pageIdx = ai; slotIdx = 0; }
     renderAll();
   }
   alert((done.length ? "Added:\n• " + done.join("\n• ") + "\n\nTap 'Save to MacroPad' to keep them." : "Nothing changed.")
@@ -1069,7 +1340,7 @@ $("fwFileInput").onchange = async e => {
 // ---------- Backup / restore ----------
 $("btnBackup").onclick = () => {
   const copy = JSON.parse(JSON.stringify(config));
-  copy.wifi.forEach(w => w.pass = ""); copy.ai.key = "";
+  copy.wifi.forEach(w => w.pass = ""); copy.ai.key = ""; if (copy.smart) copy.smart.pass = "";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type:"application/json" }));
   a.download = `macropad-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -1083,6 +1354,7 @@ $("fileInput").onchange = async e => {
     const c = JSON.parse(await f.text());
     (c.wifi || []).forEach(w => { if (!w.pass) w.pass = MASK; });   // keep secrets already on the device
     if (c.ai && !c.ai.key) c.ai.key = MASK;
+    if (c.smart && !c.smart.pass) c.smart.pass = MASK;
     loadConfig(c); markDirty();
     alert(chr.ctrl ? "Backup loaded. Tap 'Save to MacroPad' to apply it." : "Backup opened for editing. Connect to the MacroPad, then save.");
   } catch (err) { alert("Not a valid backup file: " + err.message); }

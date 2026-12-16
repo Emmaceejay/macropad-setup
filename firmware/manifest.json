@@ -1,23 +1,23 @@
 {
  "version": "0.9.1",
  "url": "firmware/macropad-0.9.1-classic.bin",
- "size": 1710896,
- "sha256": "f333d3c2392f6a93e18aa700d5154dbac8dc8ef1bb3a532c72d31f586b4f6fba",
- "notes": "Holding the knob opens Quick switch: every key layer and menu folder in one list. Firmware now comes in two builds, classic ESP32 and ESP32-S3; the setup page installs the right one automatically.",
+ "size": 1765600,
+ "sha256": "2fd9a9d686cc2910d85418293c9866c8507ede516e6d823f10c0c764a4c94c71",
+ "notes": "Pages: any page on the keys and/or in the knob menu, hold the knob to cycle pages, favourites. Windows / macOS / Linux / Android / iPad per device with automatic shortcuts. Smart home over MQTT with Home Assistant discovery. Builds for classic ESP32 and ESP32-S3.",
  "builds": {
   "esp32": {
    "version": "0.9.1",
    "url": "firmware/macropad-0.9.1-classic.bin",
-   "size": 1710896,
-   "sha256": "f333d3c2392f6a93e18aa700d5154dbac8dc8ef1bb3a532c72d31f586b4f6fba",
-   "notes": "Holding the knob opens Quick switch: every key layer and menu folder in one list. Firmware now comes in two builds, classic ESP32 and ESP32-S3; the setup page installs the right one automatically."
+   "size": 1765600,
+   "sha256": "2fd9a9d686cc2910d85418293c9866c8507ede516e6d823f10c0c764a4c94c71",
+   "notes": "Pages: any page on the keys and/or in the knob menu, hold the knob to cycle pages, favourites. Windows / macOS / Linux / Android / iPad per device with automatic shortcuts. Smart home over MQTT with Home Assistant discovery. Builds for classic ESP32 and ESP32-S3."
   },
   "esp32s3": {
    "version": "0.9.1",
    "url": "firmware/macropad-0.9.1-s3.bin",
-   "size": 1643616,
-   "sha256": "86acd7bd7d18e41fd62c74c2c185c3e8e417635c2340c4d0f9bc42e63b3bbad3",
-   "notes": "Holding the knob opens Quick switch: every key layer and menu folder in one list. Firmware now comes in two builds, classic ESP32 and ESP32-S3; the setup page installs the right one automatically."
+   "size": 1696000,
+   "sha256": "3ef8c22360a46b6642b9749cbee8b6d7b3e15259b6cbf6c94029f3afac2cb029",
+   "notes": "Pages: any page on the keys and/or in the knob menu, hold the knob to cycle pages, favourites. Windows / macOS / Linux / Android / iPad per device with automatic shortcuts. Smart home over MQTT with Home Assistant discovery. Builds for classic ESP32 and ESP32-S3."
   }
  }
 }
