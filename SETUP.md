@@ -21,8 +21,8 @@ classic, **ESP32-S3-WROOM-1** means S3.
 
 | Board | First install (cable) | Update by cable, keeps your settings |
 |---|---|---|
-| ESP32 classic | [`MacroPad-v0.9.2-classic-full.bin`](downloads/MacroPad-v0.9.2-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.2-classic-app-only.bin) at **0x10000** |
-| ESP32-S3 | [`MacroPad-v0.9.2-s3-full.bin`](downloads/MacroPad-v0.9.2-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.2-s3-app-only.bin) at **0x10000** |
+| ESP32 classic | [`MacroPad-v0.9.3-classic-full.bin`](downloads/MacroPad-v0.9.3-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.3-classic-app-only.bin) at **0x10000** |
+| ESP32-S3 | [`MacroPad-v0.9.3-s3-full.bin`](downloads/MacroPad-v0.9.3-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.3-s3-app-only.bin) at **0x10000** |
 
 The newest files are always in [`downloads/`](downloads/). If you flash the wrong board's file by
 mistake, nothing breaks: it won't start. Flash the right one.
@@ -55,7 +55,7 @@ next to the **full** `.bin` and double-click it. It finds the board's chip by it
 
 - If the screen is already wired, it shows the DSGV animation.
 - Otherwise, the serial monitor at 115200 baud shows
-  `De-socko MacroPad firmware 0.9.2 (esp32 build …)`.
+  `De-socko MacroPad firmware 0.9.3 (esp32 build …)`.
 
 ## 3. Wire it
 

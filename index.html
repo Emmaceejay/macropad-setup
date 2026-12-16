@@ -553,14 +553,19 @@ async function download() {
   busy("Reading settings…");
   await cmd({ cmd:"get" });
   const s = await waitStatus(["ready"], 15000);   // 0.9.2+: the MacroPad prepares it first ("busy")
+  loadConfig(await readChunks(s));
+  busy(null);
+}
+
+// Reads a JSON document the MacroPad prepared ("ready" + size) in DATA chunks
+async function readChunks(s) {
   const bytes = new Uint8Array(s.size);
   for (let i = 0, off = 0; off < s.size; i++, off += s.chunk) {
     await cmd({ cmd:"chunk", i });
     const dv = await chr.data.readValue();
     bytes.set(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength), off);
   }
-  loadConfig(JSON.parse(dec.decode(bytes)));
-  busy(null);
+  return JSON.parse(dec.decode(bytes));
 }
 
 async function sendBytes(data, progress) {
@@ -612,7 +617,8 @@ async function refreshStatus() {
   if (!chr.ctrl) return;
   try {
     await cmd({ cmd:"device" });
-    const s = await waitStatus(["ok"], 8000);
+    let s = await waitStatus(["ok", "ready"], 8000);
+    if (s.state === "ready") s = await readChunks(s);   // 0.9.3+: sent in chunks (too long for one read)
     lastStatus = s;
     const kv = $("statusKv"); kv.innerHTML = "";
     const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
@@ -621,16 +627,27 @@ async function refreshStatus() {
                   ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
+    statusError = null;
     renderDevices(); renderSmartStatus();
-  } catch { /* status is optional */ }
+  } catch (e) {
+    statusError = e.message || String(e);
+    const kv = $("statusKv"); kv.innerHTML = "";
+    const a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = "Status"; b.textContent = "couldn't be read: " + statusError; kv.append(a, b);
+    renderDevices();
+  }
 }
+let statusError = null;
 
 let lastStatus = null;
 function renderDevices() {
   const box = $("devList"); if (!box) return;
   box.innerHTML = "";
   const devs = lastStatus?.devices || [];
-  $("devHint").textContent = !chr.ctrl ? "Connect to see your paired devices." : devs.length ? "Changes apply straight away (no need to save). ✓ = receiving keystrokes now."
+  $("devHint").textContent = !chr.ctrl ? "Connect to see your paired devices."
+    : statusError ? "Couldn't read the paired devices (" + statusError + ") — tap Refresh under Device status."
+    : !lastStatus ? "Reading…"
+    : devs.length ? "Changes apply straight away (no need to save). ✓ = receiving keystrokes now."
     : "No device paired yet — pair the MacroPad from your computer or phone's Bluetooth settings.";
   if (lastStatus && !("os" in (devs[0] || { os:1 }))) { $("devHint").textContent = "Update the MacroPad to 0.9.1 to choose systems."; return; }
   for (const d of devs) {

@@ -1,23 +1,23 @@
 {
- "version": "0.9.2",
- "url": "firmware/macropad-0.9.2-classic.bin",
- "size": 1765648,
- "sha256": "04a3bc962d81c2c06538b308f9f39c9bca64f6c0aa2c95fd0fb1e7254e1a33c7",
- "notes": "Fixes 0.9.1 restarting when the setup page connects (settings are now prepared outside the Bluetooth task). Includes pages, macOS/Linux/iPad shortcuts and smart home from 0.9.1.",
+ "version": "0.9.3",
+ "url": "firmware/macropad-0.9.3-classic.bin",
+ "size": 1765584,
+ "sha256": "5cb7d9d1725b996b67ad6947a8dd9de8449fab36ce2765a5eb14d2ca5d458fed",
+ "notes": "Paired devices and Device status now show on the setup page (the status was too long for one Bluetooth read and was cut off).",
  "builds": {
   "esp32": {
-   "version": "0.9.2",
-   "url": "firmware/macropad-0.9.2-classic.bin",
-   "size": 1765648,
-   "sha256": "04a3bc962d81c2c06538b308f9f39c9bca64f6c0aa2c95fd0fb1e7254e1a33c7",
-   "notes": "Fixes 0.9.1 restarting when the setup page connects (settings are now prepared outside the Bluetooth task). Includes pages, macOS/Linux/iPad shortcuts and smart home from 0.9.1."
+   "version": "0.9.3",
+   "url": "firmware/macropad-0.9.3-classic.bin",
+   "size": 1765584,
+   "sha256": "5cb7d9d1725b996b67ad6947a8dd9de8449fab36ce2765a5eb14d2ca5d458fed",
+   "notes": "Paired devices and Device status now show on the setup page (the status was too long for one Bluetooth read and was cut off)."
   },
   "esp32s3": {
-   "version": "0.9.2",
-   "url": "firmware/macropad-0.9.2-s3.bin",
-   "size": 1696048,
-   "sha256": "783828616c2b0d825359539bf4a9f9e4663bc369bfa16c102387f0862079c3fd",
-   "notes": "Fixes 0.9.1 restarting when the setup page connects (settings are now prepared outside the Bluetooth task). Includes pages, macOS/Linux/iPad shortcuts and smart home from 0.9.1."
+   "version": "0.9.3",
+   "url": "firmware/macropad-0.9.3-s3.bin",
+   "size": 1695984,
+   "sha256": "33c8be02642ff09a8cbfcc039cf0637a062aaa462bf9bf2e5740d3fc900a1767",
+   "notes": "Paired devices and Device status now show on the setup page (the status was too long for one Bluetooth read and was cut off)."
   }
  }
 }
