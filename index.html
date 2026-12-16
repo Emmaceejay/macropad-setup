@@ -262,11 +262,11 @@ summary{cursor:pointer;font-weight:600}
         <div><label>Display rotation</label><select id="dispRot">
           <option value="0">Normal</option><option value="180">Upside down</option></select></div>
       </div>
-      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA 21, SCL 22). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
+      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA <span class="pinSda">21</span>, SCL <span class="pinScl">22</span>). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
 
       <details id="joyBox">
         <summary>Joystick</summary>
-        <p class="muted">KY-023 style: VRX → GPIO 39, VRY → GPIO 35, SW → GPIO 23, <b>+5V pin → 3.3 V</b>, GND → GND.
+        <p class="muted">KY-023 style: VRX → GPIO <span class="pinJx">39</span>, VRY → GPIO <span class="pinJy">35</span>, SW → GPIO <span class="pinSw">23</span>, <b>+5V pin → 3.3 V</b>, GND → GND.
           Don't touch the stick while the MacroPad starts (it measures the centre). In the menu: up/down move, left = back, right = select.</p>
         <label class="check"><input type="checkbox" id="joyEnabled"> Joystick fitted</label>
         <div class="two">
@@ -412,6 +412,13 @@ const KEY_NAMES = [..."abcdefghijklmnopqrstuvwxyz0123456789",
 const ACT_NAMES = { none:"Nothing", combo:"Shortcut", text:"Type text", run:"Win+R", media:"Media",
                     mouse:"Mouse", ai:"AI", layer:"Layer", host:"Device" };
 const DEFAULT_RX = [36,39,34,35,5,15,4,16], DEFAULT_TX = [5,15,4,16];
+// Classic ESP32 wiring, used when an older firmware doesn't report its pins
+const CLASSIC_PINS = { joyX:39, joyY:35, sw:23, sda:21, scl:22, freed6:[27, 14] };
+function boardPins() { return Object.assign({}, CLASSIC_PINS, info?.pins || {}); }
+// Which firmware file this board needs: "esp32" (classic) or "esp32s3"
+function buildId() { return info?.build || (/S3/i.test(info?.chip || "") ? "esp32s3" : "esp32"); }
+const BUILD_NAMES = { esp32:"ESP32 (classic)", esp32s3:"ESP32-S3" };
+const CHIP_IDS = { esp32:0, esp32s3:9 };   // chip ID stored in every ESP app image header (bytes 12-13)
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -460,7 +467,7 @@ async function connect() {
     const svc = await gatt.getPrimaryService(SVC);
     for (const [k, u] of Object.entries(UUID)) chr[k] = await svc.getCharacteristic(u);
     info = await readJson(chr.info);
-    $("devInfo").textContent = `${info.name} · firmware ${info.fw}${info.chip ? " · " + info.chip : ""}`;
+    $("devInfo").textContent = `${info.name} · firmware ${info.fw} · ${info.board || BUILD_NAMES[buildId()]}${info.chip ? " (" + info.chip + ")" : ""}`;
     busy("Pairing… accept any pairing request, then hold the knob on the MacroPad to allow setup.");
     pill("Hold the knob", "warn");
     await ensureUnlocked();
@@ -712,9 +719,13 @@ function renderHardware() {
   $("bootShow").checked = !!config.boot.show; $("bootTitle").value = config.boot.title;
   $("bootSub").value = config.boot.subtitle; $("bootTag").value = config.boot.tagline;
   $("usbType").value = config.bridge.type;
-  const extra = keyCount() === 6 ? [27, 14] : [];
+  const P = boardPins();
+  document.querySelectorAll(".pinJx").forEach(e => e.textContent = P.joyX); document.querySelectorAll(".pinJy").forEach(e => e.textContent = P.joyY);
+  document.querySelectorAll(".pinSw").forEach(e => e.textContent = P.sw);
+  document.querySelectorAll(".pinSda").forEach(e => e.textContent = P.sda); document.querySelectorAll(".pinScl").forEach(e => e.textContent = P.scl);
+  const extra = keyCount() === 6 ? P.freed6 : [];
   const fill = (sel, pins, val) => { sel.innerHTML = [...pins, ...extra].map(p => `<option value="${p}">GPIO ${p}</option>`).join(""); sel.value = String(val); };
-  const rxPins = (info?.rxPins || DEFAULT_RX).filter(p => !(config.joystick.enabled && (p === 39 || p === 35)));
+  const rxPins = (info?.rxPins || DEFAULT_RX).filter(p => !(config.joystick.enabled && (p === P.joyX || p === P.joyY)));
   if (!rxPins.includes(config.bridge.rx) && !extra.includes(config.bridge.rx)) config.bridge.rx = rxPins[0];
   fill($("usbRx"), rxPins, config.bridge.rx);
   fill($("usbTx"), info?.txPins || DEFAULT_TX, config.bridge.tx);
@@ -933,6 +944,14 @@ function verNum(v) { return String(v || "0").replace(/[^0-9.].*$/, "").split("."
 function isNewer(a, b) { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; }
 async function sha256hex(buf) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join(""); }
 
+// The firmware entry for the connected board. Manifests list one file per board under "builds";
+// the top-level fields are the classic ESP32 file, so MacroPads on older setup pages keep updating.
+function fw() {
+  if (!manifest) return null;
+  const b = info ? buildId() : "esp32";
+  return manifest.builds?.[b] || (b === "esp32" ? manifest : null);
+}
+
 async function loadManifest() {
   try { const r = await fetch("firmware/manifest.json", { cache:"no-store" }); if (r.ok) manifest = await r.json(); } catch { manifest = null; }
   renderFirmware();
@@ -942,15 +961,20 @@ function renderFirmware() {
   const inst = info?.fw || "–";
   $("fwInstalled").textContent = inst;
   $("fwRolled").classList.toggle("hide", !info?.rolledBack);
+  const F = fw();
   if (!manifest) { $("fwLatest").textContent = "can't check (offline?)"; $("fwNotes").textContent = ""; }
+  else if (!F) { $("fwLatest").textContent = `no firmware published yet for ${BUILD_NAMES[buildId()] || buildId()}`; $("fwNotes").textContent = ""; }
   else {
-    const upd = info && isNewer(manifest.version, info.fw);
-    $("fwLatest").textContent = manifest.version + (info ? (upd ? " — update available" : " — up to date") : "");
-    $("fwNotes").textContent = manifest.notes || "";
+    const upd = info && isNewer(F.version, info.fw);
+    $("fwLatest").textContent = F.version + (info ? (upd ? " — update available" : " — up to date") : "");
+    $("fwNotes").textContent = F.notes || manifest.notes || "";
   }
-  const can = !!(chr.ctrl && manifest && info && isNewer(manifest.version, info.fw));
+  const can = !!(chr.ctrl && F && info && isNewer(F.version, info.fw));
   $("btnFwWifi").disabled = !can; $("btnFwBle").disabled = !can; $("btnFwFile").disabled = !chr.ctrl;
 }
+
+// Chip ID from an ESP app image header (little-endian at bytes 12-13): 0 = ESP32, 9 = ESP32-S3
+function imageChip(buf) { const b = new Uint8Array(buf); return b.length > 14 ? b[12] | (b[13] << 8) : -1; }
 
 function afterUpdate() {
   busy(null);
@@ -959,11 +983,12 @@ function afterUpdate() {
 }
 
 async function updateWifi() {
-  if (!confirm(`Install firmware ${manifest.version} over Wi-Fi?`)) return;
+  const F = fw(); if (!F) return;
+  if (!confirm(`Install firmware ${F.version} for ${BUILD_NAMES[buildId()]} over Wi-Fi?`)) return;
   try {
     busy("Starting update…");
     await ensureUnlocked();
-    await cmd({ cmd:"ota_url", url:new URL(manifest.url, location.href).href, size:manifest.size, sha256:manifest.sha256 });
+    await cmd({ cmd:"ota_url", url:new URL(F.url, location.href).href, size:F.size, sha256:F.sha256 });
     let s = await status();
     if (s.state === "error") throw new Error(s.msg);
     const t0 = Date.now();
@@ -1015,14 +1040,16 @@ async function updateBle(buf, label) {
 
 $("btnFwWifi").onclick = updateWifi;
 $("btnFwBle").onclick = async () => {
-  if (!confirm(`Install firmware ${manifest.version} over Bluetooth? It takes a few minutes.`)) return;
+  const F = fw(); if (!F) return;
+  if (!confirm(`Install firmware ${F.version} for ${BUILD_NAMES[buildId()]} over Bluetooth? It takes a few minutes.`)) return;
   try {
     busy("Fetching firmware…");
-    const r = await fetch(new URL(manifest.url, location.href), { cache:"no-store" });
+    const r = await fetch(new URL(F.url, location.href), { cache:"no-store" });
     if (!r.ok) throw new Error("download failed");
     const buf = await r.arrayBuffer();
-    if (buf.byteLength !== manifest.size || await sha256hex(buf) !== manifest.sha256) throw new Error("the downloaded file is damaged");
-    await updateBle(buf, manifest.version);
+    if (buf.byteLength !== F.size || await sha256hex(buf) !== F.sha256) throw new Error("the downloaded file is damaged");
+    if (imageChip(buf) !== CHIP_IDS[buildId()]) throw new Error("the published file is for a different board");
+    await updateBle(buf, F.version);
   } catch (e) { busy(null); alert("Couldn't get the firmware: " + e.message); }
 };
 $("btnFwFile").onclick = () => $("fwFileInput").click();
@@ -1030,6 +1057,11 @@ $("fwFileInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   const buf = await f.arrayBuffer();
   if (new Uint8Array(buf)[0] !== 0xE9) return alert("That isn't an ESP32 app firmware file (use firmware.bin, not the full image).");
+  const want = CHIP_IDS[buildId()], got = imageChip(buf);
+  if (got !== want) {
+    const name = Object.keys(CHIP_IDS).find(k => CHIP_IDS[k] === got);
+    return alert(`That file is built for ${BUILD_NAMES[name] || "another chip"}, but this MacroPad is ${BUILD_NAMES[buildId()]}. Use the ${buildId() === "esp32s3" ? "-s3" : "-classic"} file.`);
+  }
   if (!confirm(`Install ${f.name} (${Math.round(buf.byteLength / 1024)} KB) over Bluetooth?`)) return;
   await updateBle(buf, f.name);
 };

@@ -1,1 +1,23 @@
-{"version":"0.9.1","url":"firmware/macropad-0.9.1.bin","size":1708608,"sha256":"97851f15764f0c36ff999f2cf9cad0ae5c4525342b6ea43264c8cf2c286481e6","notes":"Holding the knob now opens Quick switch: every key layer and every menu folder in one list on the screen, usable with the knob or the joystick."}
+{
+ "version": "0.9.1",
+ "url": "firmware/macropad-0.9.1-classic.bin",
+ "size": 1710896,
+ "sha256": "f333d3c2392f6a93e18aa700d5154dbac8dc8ef1bb3a532c72d31f586b4f6fba",
+ "notes": "Holding the knob opens Quick switch: every key layer and menu folder in one list. Firmware now comes in two builds, classic ESP32 and ESP32-S3; the setup page installs the right one automatically.",
+ "builds": {
+  "esp32": {
+   "version": "0.9.1",
+   "url": "firmware/macropad-0.9.1-classic.bin",
+   "size": 1710896,
+   "sha256": "f333d3c2392f6a93e18aa700d5154dbac8dc8ef1bb3a532c72d31f586b4f6fba",
+   "notes": "Holding the knob opens Quick switch: every key layer and menu folder in one list. Firmware now comes in two builds, classic ESP32 and ESP32-S3; the setup page installs the right one automatically."
+  },
+  "esp32s3": {
+   "version": "0.9.1",
+   "url": "firmware/macropad-0.9.1-s3.bin",
+   "size": 1643616,
+   "sha256": "86acd7bd7d18e41fd62c74c2c185c3e8e417635c2340c4d0f9bc42e63b3bbad3",
+   "notes": "Holding the knob opens Quick switch: every key layer and menu folder in one list. Firmware now comes in two builds, classic ESP32 and ESP32-S3; the setup page installs the right one automatically."
+  }
+ }
+}
