@@ -1,23 +1,23 @@
 {
- "version": "0.9.4",
- "url": "firmware/macropad-0.9.4-classic.bin",
- "size": 1830560,
- "sha256": "b5c9beaa724ba1177185dae8623b213183812edf71b33c4732b516639f4692d5",
- "notes": "Home Assistant, the easy way: tap Connect Home Assistant, sign in once, then pick your devices for any key - no tokens, no automations. Keys show when a device is on.",
+ "version": "0.9.5",
+ "url": "firmware/macropad-0.9.5-classic.bin",
+ "size": 1870608,
+ "sha256": "1058cafeab053ecef8860d7f2cfb44151b835a7f3244809a93a6333e6c4fc739",
+ "notes": "De-socko gateway: connect with a sign-in code from the gateway and approve once with your Owner PIN, then pick the gateway's devices and scenes for any key. Home Assistant: sign in once and pick devices.",
  "builds": {
   "esp32": {
-   "version": "0.9.4",
-   "url": "firmware/macropad-0.9.4-classic.bin",
-   "size": 1830560,
-   "sha256": "b5c9beaa724ba1177185dae8623b213183812edf71b33c4732b516639f4692d5",
-   "notes": "Home Assistant, the easy way: tap Connect Home Assistant, sign in once, then pick your devices for any key - no tokens, no automations. Keys show when a device is on."
+   "version": "0.9.5",
+   "url": "firmware/macropad-0.9.5-classic.bin",
+   "size": 1870608,
+   "sha256": "1058cafeab053ecef8860d7f2cfb44151b835a7f3244809a93a6333e6c4fc739",
+   "notes": "De-socko gateway: connect with a sign-in code from the gateway and approve once with your Owner PIN, then pick the gateway's devices and scenes for any key. Home Assistant: sign in once and pick devices."
   },
   "esp32s3": {
-   "version": "0.9.4",
-   "url": "firmware/macropad-0.9.4-s3.bin",
-   "size": 1759984,
-   "sha256": "c34b904ff812dba9c1968545b92419b81597e3a4080c167d37393e09c3271a16",
-   "notes": "Home Assistant, the easy way: tap Connect Home Assistant, sign in once, then pick your devices for any key - no tokens, no automations. Keys show when a device is on."
+   "version": "0.9.5",
+   "url": "firmware/macropad-0.9.5-s3.bin",
+   "size": 1799328,
+   "sha256": "06974b9ce0c9c84fbd00a1d81b674dad76b5c41a01c0d5ee32f0d6732c8b8126",
+   "notes": "De-socko gateway: connect with a sign-in code from the gateway and approve once with your Owner PIN, then pick the gateway's devices and scenes for any key. Home Assistant: sign in once and pick devices."
   }
  }
 }

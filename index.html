@@ -173,7 +173,8 @@ summary{cursor:pointer;font-weight:600}
         <option value="host">Switch device (PC / phone / TV)</option>
         <option value="os">Set this device's system (Windows / Mac / Linux…)</option>
         <option value="ha">Home Assistant device (light, socket, fan, scene…)</option>
-        <option value="smart">MQTT button / switch (gateway, Node-RED)</option>
+        <option value="gw">Gateway device or scene (De-socko gateway)</option>
+        <option value="smart">MQTT button / switch (Node-RED, other systems)</option>
       </select>
 
       <div id="fCombo">
@@ -245,6 +246,13 @@ summary{cursor:pointer;font-weight:600}
         <div id="haSvcBox"><label>When the key is pressed</label>
           <select id="haSvc"><option value="toggle">Switch on / off (toggle)</option><option value="turn_on">Turn on</option>
             <option value="turn_off">Turn off</option></select></div>
+      </div>
+
+      <div id="fGw">
+        <label>Device or scene</label>
+        <input id="gwSearch" placeholder="Search the gateway's devices and scenes…" autocomplete="off">
+        <select id="gwEntity" size="7" style="margin-top:6px"></select>
+        <p class="muted" id="gwPickHint"></p>
       </div>
 
       <div id="fSmart">
@@ -388,6 +396,32 @@ summary{cursor:pointer;font-weight:600}
       </div>
     </section>
 
+    <section id="gwBox">
+      <h2>De-socko gateway</h2>
+      <div id="gwOff">
+        <p class="muted">Switch your gateway's devices and run its scenes from the keys. The MacroPad signs in like a phone:
+          the gateway's owner approves it once with their Owner PIN.</p>
+        <label>Gateway address</label>
+        <input id="gwUrl" maxlength="120" placeholder="http://192.168.1.5:8080">
+        <p class="muted" id="gwFound"></p>
+        <label>Sign-in code</label>
+        <input id="gwCode" maxlength="300" placeholder="e.g. C2BF-QP49" autocomplete="off">
+        <p class="muted">In the gateway's control panel: <b>Remote access → Sign in a phone or laptop</b>, choose
+          <b>Family member</b> (and which devices the MacroPad may use), then copy the code here. It works once, for 10 minutes.</p>
+        <div class="row"><button id="btnGwConnect" class="primary">Connect gateway</button></div>
+      </div>
+      <div id="gwWait" class="banner warn hide">
+        <p style="margin:0 0 6px">On the gateway (control panel or app), approve <b>De-socko MacroPad</b> with your Owner PIN.</p>
+        <p style="margin:0">Check code: <b id="gwCheck" style="font-size:22px;letter-spacing:2px"></b> — the same code is on the MacroPad's screen.</p>
+      </div>
+      <div id="gwOn" class="hide">
+        <p>Connected as <b id="gwName"></b> <span class="muted" id="gwUrlShow"></span></p>
+        <p class="muted">Status: <span id="gwStatus">–</span></p>
+        <p class="muted">Add a key: pick a key or menu action → <b>What it does</b> → <b>Gateway device or scene</b>.</p>
+        <div class="row"><button id="btnGwDisconnect" class="danger">Disconnect</button></div>
+      </div>
+    </section>
+
     <section id="smartBox">
       <h2>MQTT <span class="muted">(De-socko gateway, Node-RED, other MQTT systems)</span></h2>
       <p class="muted">For Home Assistant you don't need this — use <b>Connect Home Assistant</b> above.</p>
@@ -507,7 +541,7 @@ const KEY_NAMES = [..."abcdefghijklmnopqrstuvwxyz0123456789",
   "f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12",
   "minus","equal","lbracket","rbracket","backslash","semicolon","quote","grave","comma","period","slash"];
 const ACT_NAMES = { none:"Nothing", combo:"Shortcut", text:"Type text", run:"Run", media:"Media",
-                    mouse:"Mouse", ai:"AI", layer:"Page", host:"Device", os:"System", smart:"MQTT", ha:"Home Assistant" };
+                    mouse:"Mouse", ai:"AI", layer:"Page", host:"Device", os:"System", smart:"MQTT", ha:"Home Assistant", gw:"Gateway" };
 // Home Assistant only gives sign-in codes to a client on the same site as its redirect: this page
 const HA_CLIENT = "https://emmaceejay.github.io/macropad-setup/";
 const HA_RUN_ONCE = ["scene","script","button","input_button","automation"];
@@ -576,7 +610,8 @@ async function connect() {
     await download();
     await refreshStatus();
     loadManifest();
-    if (haSupported() && !config.ha.token) haDiscover();
+    if (haSupported() && !config.ha.token) await haDiscover();
+    if (gwSupported() && !config.gw.token) gwDiscover();
   } catch (e) {
     busy(null);
     if (e.name !== "NotFoundError") alert("Couldn't connect: " + e.message);
@@ -663,7 +698,7 @@ async function refreshStatus() {
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
     statusError = null;
-    renderDevices(); renderSmartStatus(); renderHa();
+    renderDevices(); renderSmartStatus(); renderHa(); renderGw();
   } catch (e) {
     statusError = e.message || String(e);
     const kv = $("statusKv"); kv.innerHTML = "";
@@ -768,6 +803,7 @@ function loadConfig(c) {
   c.ai = c.ai || { provider:"openai", ...AI_PRESETS.openai, key:"" };
   c.smart = Object.assign({ enabled:false, host:"", port:1883, tls:false, user:"", pass:"", prefix:"dsgv", ha:true, haPrefix:"homeassistant" }, c.smart);
   c.ha = Object.assign({ url:"", token:"", name:"" }, c.ha);
+  c.gw = Object.assign({ url:"", token:"", name:"", session:"" }, c.gw);
   config = c; pageIdx = Math.max(0, c.pages.findIndex(P => P.keys)); slotIdx = 0; dirty = false;
   $("editor").classList.remove("hide"); $("saveBar").classList.remove("hide");
   renderAll();
@@ -793,6 +829,7 @@ function checkAction(k, where) {
   if (k.a === "ai" && !k.t) return `${where}: the AI prompt is empty.`;
   if (k.a === "smart" && !SMART_ID.test(k.id || "")) return `${where}: the smart home ID must be 1-24 characters a-z, 0-9 or _.`;
   if (k.a === "ha" && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(k.e || "")) return `${where}: choose a Home Assistant device.`;
+  if (k.a === "gw" && !/^(dev|scene):[A-Za-z0-9_.-]{1,64}$/.test(k.e || "")) return `${where}: choose a gateway device or scene.`;
   if (k.a === "layer" && k.k !== "next") {
     const P = config.pages[parseInt(k.k) - 1];
     if (!P || !P.keys) return `${where}: it switches to a page that isn't on the keys.`;
@@ -844,7 +881,7 @@ function remapPages(map) {
 }
 
 // ---------- Rendering ----------
-function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); renderHa(); }
+function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); renderHa(); renderGw(); }
 
 function renderOldFw() {
   const old = fwTooOld();
@@ -976,8 +1013,9 @@ function renderEditor() {
   show("fCombo", k.a === "combo"); show("fText", ["text","run","ai"].includes(k.a)); show("fMedia", k.a === "media");
   show("fMouse", k.a === "mouse"); show("fLayer", k.a === "layer"); show("fHost", k.a === "host");
   show("fOs", k.a === "os"); show("fSmart", k.a === "smart"); show("fAdapt", ["combo","run"].includes(k.a));
-  show("fHa", k.a === "ha");
+  show("fHa", k.a === "ha"); show("fGw", k.a === "gw");
   if (k.a === "ha") renderHaPicker(k);
+  if (k.a === "gw") renderGwPicker(k);
   show("tagBox", onKey); show("favBox", k.a !== "none");
   const mods = (k.m || "").split("+");
   document.querySelectorAll("[data-mod]").forEach(cb => cb.checked = mods.includes(cb.dataset.mod));
@@ -1069,7 +1107,7 @@ function renderAi() {
 function updateTarget(fn) { const k = target(); if (!k) return; fn(k); markDirty(); renderPage(); renderFavs(); }
 
 $("act").onchange = e => updateTarget(k => {
-  for (const f of ["m","k","t","nl","id","adapt","e","s"]) delete k[f];
+  for (const f of ["m","k","t","nl","id","adapt","e","s"]) delete k[f];   // (e: HA entity or gateway target)
   k.a = e.target.value;
   if (k.a === "media") k.k = "play";
   if (k.a === "mouse") k.k = "left";
@@ -1077,6 +1115,7 @@ $("act").onchange = e => updateTarget(k => {
   if (k.a === "os") k.k = "windows";
   if (k.a === "smart") { k.k = "button"; k.id = slug(k.label); }   // the ID follows the name until you edit it
   if (k.a === "ha") { k.s = "toggle"; haAutoName.add(k); if (!haEntities) loadHaEntities(); }
+  if (k.a === "gw") { haAutoName.add(k); if (!gwList) loadGwList(); }
   if (k.a === "none") config.favorites = config.favorites.filter(([p, i]) => !(p === pageIdx && i === slotIdx));
   renderEditor();
 });
@@ -1394,6 +1433,138 @@ $("haEntity").onchange = e => updateTarget(k => {
 $("haSvc").onchange = e => updateTarget(k => k.s = e.target.value);
 $("btnHaConnect").onclick = haConnect;
 $("btnHaDisconnect").onclick = haDisconnect;
+
+// ---------- De-socko gateway ----------
+let gwList = null, gwLoading = false;
+function gwSupported() { return !!(info && !isNewer("0.9.5", info.fw)); }
+function gwConnected() { return !!(config && config.gw && config.gw.token); }
+
+function renderGw() {
+  if (!config) return;
+  const on = gwConnected();
+  $("gwBox").classList.toggle("hide", !!info && !gwSupported());
+  $("gwOff").classList.toggle("hide", on); $("gwOn").classList.toggle("hide", !on);
+  if (on) {
+    $("gwName").textContent = config.gw.name || "De-socko MacroPad";
+    $("gwUrlShow").textContent = "(" + config.gw.url + ")";
+    $("gwStatus").textContent = lastStatus?.gw || "–";
+    $("gwWait").classList.add("hide");
+  } else if (!$("gwUrl").value) $("gwUrl").value = config.gw.url || "";
+}
+
+async function gwDiscover() {
+  try {
+    $("gwFound").textContent = "Looking for the gateway on your network…";
+    await cmd({ cmd:"gw_discover" });
+    const s = await waitStatus(["ready"], 12000);
+    const urls = await readChunks(s);
+    if (!urls.length) { $("gwFound").textContent = "Couldn't find it automatically — type its address (as in your browser when you open the gateway)."; return; }
+    if (!$("gwUrl").value) $("gwUrl").value = urls[0];
+    $("gwFound").textContent = urls.length === 1 ? "Found your gateway ✓" : "Found: " + urls.join(", ");
+  } catch (e) { $("gwFound").textContent = "Type the gateway's address (" + e.message + ")."; }
+}
+
+function normalizeGwUrl(u) {
+  u = (u || "").trim().replace(/\/+$/, "");
+  if (!u || /\s/.test(u)) return "";
+  if (!/^https?:\/\//.test(u)) { if (u.includes("://")) return ""; u = "http://" + u + (/[:/]/.test(u) ? "" : ":8080"); }
+  return u;
+}
+
+async function gwConnect() {
+  if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  if (dirty) return alert("Save your changes to the MacroPad first.");
+  if (!config.wifi.length) return alert("Add your Wi-Fi network in the Wi-Fi section and save first — the MacroPad talks to the gateway over Wi-Fi.");
+  const code = $("gwCode").value.trim();
+  const fromLink = /#link=|aigateway:\/\//.test(code);
+  const url = normalizeGwUrl($("gwUrl").value);
+  if (!code) return alert("Paste the sign-in code from the gateway (Remote access → Sign in a phone or laptop).");
+  if (!url && !fromLink) return alert("Type the gateway's address, e.g. http://192.168.1.5:8080");
+  try {
+    busy("Asking the gateway…");
+    await ensureUnlocked(() => busy("HOLD the knob on the MacroPad to allow."));
+    await cmd({ cmd:"gw_join", url, code });
+    const t0 = Date.now();
+    let s;
+    while (Date.now() - t0 < 11 * 60 * 1000) {
+      s = await status();
+      if (s.state === "ok") break;
+      if (s.state === "error") throw new Error(s.msg || "The gateway refused");
+      if (s.state === "waiting") { busy(null); $("gwCheck").textContent = s.check; $("gwWait").classList.remove("hide"); pill("Approve in the gateway", "warn"); }
+      await sleep(1000);
+    }
+    if (s?.state !== "ok") throw new Error("Nobody approved it in time - make a new sign-in code");
+    $("gwWait").classList.add("hide"); $("gwCode").value = "";
+    gwList = null;
+    await download();
+    await refreshStatus();
+    pill("Connected", "ok");
+    alert(s.msg + " ✓\n\nNow pick a key → What it does → Gateway device or scene.");
+  } catch (e) { busy(null); $("gwWait").classList.add("hide"); pill("Connected", "ok"); alert("Couldn't connect the gateway: " + e.message); }
+}
+
+async function gwDisconnect() {
+  if (!confirm("Disconnect the gateway? The MacroPad is signed out there too; keys set to gateway devices stop working until you connect again.")) return;
+  try {
+    busy("Disconnecting…");
+    await ensureUnlocked(() => busy("HOLD the knob on the MacroPad to allow."));
+    await cmd({ cmd:"gw_logout" });
+    await waitStatus(["ok"], 15000);
+    gwList = null;
+    await download();
+  } catch (e) { busy(null); alert(e.message); }
+}
+
+async function loadGwList() {
+  if (gwLoading || !chr.ctrl || !gwConnected()) { renderEditor(); return; }
+  gwLoading = true; renderEditor();
+  try {
+    await cmd({ cmd:"gw_list" });
+    const s = await waitStatus(["ready"], 20000);
+    gwList = await readChunks(s);
+  } catch (e) { gwList = null; $("gwPickHint").textContent = "Couldn't read the gateway's devices: " + e.message; gwLoading = false; return; }
+  gwLoading = false; renderEditor();
+}
+
+const GW_ICONS = { light:"💡", switch:"🔌", socket:"🔌", fan:"🌀", tv:"📺", ac:"❄", heater:"🔥", pump:"💧", curtain:"🪟",
+                   gate:"🚧", lock:"🔒", door:"🚪", motion:"🏃", temperature:"🌡", button:"⏺", scene:"🎬" };
+function renderGwPicker(k) {
+  const sel = $("gwEntity"), q = $("gwSearch").value.trim().toLowerCase();
+  if (!gwConnected()) { sel.innerHTML = ""; sel.classList.add("hide"); $("gwSearch").classList.add("hide");
+    $("gwPickHint").textContent = "Connect the gateway first (De-socko gateway section below), then come back here."; return; }
+  sel.classList.remove("hide"); $("gwSearch").classList.remove("hide");
+  if (!gwList) { sel.innerHTML = ""; $("gwPickHint").textContent = gwLoading ? "Reading the gateway's devices…" : "";
+    if (!gwLoading) loadGwList(); return; }
+  const usable = gwList.filter(([id, , , kind, tap]) => id.startsWith("scene:") || tap);   // sensors can't be switched
+  const list = usable.filter(([id, name, room]) => !q || (id + " " + name + " " + room).toLowerCase().includes(q));
+  const byRoom = {};
+  for (const e of list) (byRoom[e[2] || "Other"] ||= []).push(e);
+  sel.innerHTML = "";
+  const order = Object.keys(byRoom).sort((a, b) => a === "Scenes" ? 1 : b === "Scenes" ? -1 : a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b));
+  for (const room of order) {
+    const g = document.createElement("optgroup"); g.label = room;
+    for (const [id, name, , kind] of byRoom[room].sort((a, b) => a[1].localeCompare(b[1]))) {
+      const o = document.createElement("option"); o.value = id; o.textContent = `${GW_ICONS[kind] || "•"} ${name}`; g.appendChild(o);
+    }
+    sel.appendChild(g);
+  }
+  if (k.e && !gwList.some(e => e[0] === k.e)) {
+    const o = document.createElement("option"); o.value = k.e; o.textContent = `⚠ ${k.e} (not found on the gateway)`; sel.prepend(o);
+  }
+  sel.value = k.e || "";
+  $("gwPickHint").textContent = `${usable.length} devices and scenes the MacroPad may use` + (q ? ` · ${list.length} match` : "") +
+    (k.e ? ` · chosen: ${k.e}` : " · tap one to choose it");
+}
+$("gwSearch").oninput = () => { const k = target(); if (k) renderGwPicker(k); };
+$("gwEntity").onchange = e => updateTarget(k => {
+  const ent = gwList?.find(x => x[0] === e.target.value);
+  const oldName = gwList?.find(x => x[0] === k.e)?.[1];
+  k.e = e.target.value;
+  if (ent && (haAutoName.has(k) || !k.label || k.label === oldName)) { k.label = ent[1].slice(0, 23); $("label").value = k.label; k.tag = autoTag(ent[1]); $("tag").value = k.tag; }
+  renderGwPicker(k);
+});
+$("btnGwConnect").onclick = gwConnect;
+$("btnGwDisconnect").onclick = gwDisconnect;
 
 // ---------- Phone & TV presets ----------
 // Generated from the firmware defaults (src/settings.cpp) by tools/sync_presets.py

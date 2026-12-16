@@ -10,7 +10,7 @@ Use Chrome or Edge on Android, Windows, Mac or Linux. On iPhone, use the Bluefy 
 | 2 | Flash it once with a cable | 3 min |
 | 3 | Wire the parts ([WIRING.md](WIRING.md)) | 1–2 h |
 | 4 | Pair and set up from the setup page | 5 min |
-| 5 | Optional: Wi-Fi, AI, Home Assistant | 5 min |
+| 5 | Optional: Wi-Fi, AI, Home Assistant, De-socko gateway | 5 min each |
 
 After the first flash, every update is installed from the setup page — no cable needed.
 
@@ -21,8 +21,8 @@ classic, **ESP32-S3-WROOM-1** means S3.
 
 | Board | First install (cable) | Update by cable, keeps your settings |
 |---|---|---|
-| ESP32 classic | [`MacroPad-v0.9.4-classic-full.bin`](downloads/MacroPad-v0.9.4-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.4-classic-app-only.bin) at **0x10000** |
-| ESP32-S3 | [`MacroPad-v0.9.4-s3-full.bin`](downloads/MacroPad-v0.9.4-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.4-s3-app-only.bin) at **0x10000** |
+| ESP32 classic | [`MacroPad-v0.9.5-classic-full.bin`](downloads/MacroPad-v0.9.5-classic-full.bin) at **0x0** | [`…-classic-app-only.bin`](downloads/MacroPad-v0.9.5-classic-app-only.bin) at **0x10000** |
+| ESP32-S3 | [`MacroPad-v0.9.5-s3-full.bin`](downloads/MacroPad-v0.9.5-s3-full.bin) at **0x0** | [`…-s3-app-only.bin`](downloads/MacroPad-v0.9.5-s3-app-only.bin) at **0x10000** |
 
 The newest files are always in [`downloads/`](downloads/). If you flash the wrong board's file by
 mistake, nothing breaks: it won't start. Flash the right one.
@@ -55,7 +55,7 @@ next to the **full** `.bin` and double-click it. It finds the board's chip by it
 
 - If the screen is already wired, it shows the DSGV animation.
 - Otherwise, the serial monitor at 115200 baud shows
-  `De-socko MacroPad firmware 0.9.4 (esp32 build …)`.
+  `De-socko MacroPad firmware 0.9.5 (esp32 build …)`.
 
 ## 3. Wire it
 
@@ -140,7 +140,29 @@ Home Assistant phone app does.
 - In Home Assistant, it appears under **Profile → Security → Refresh tokens** as
   *emmaceejay.github.io*.
 
-### MQTT: De-socko gateway, Node-RED, other systems (optional)
+### De-socko gateway: your gateway's devices and scenes
+
+The MacroPad joins the gateway the same way a phone does, so the gateway needs no update.
+
+1. **Make a sign-in code.** In the gateway's control panel, go to **Remote access → Sign in a phone
+   or laptop**. Choose **Family member**, and which devices the MacroPad may use, then copy the
+   code. It works once, for 10 minutes.
+2. **Connect.** In the setup page's **De-socko gateway** section, the address is usually found
+   automatically. Paste the code and tap **Connect gateway**.
+3. **Approve it.** The setup page and the MacroPad's screen show a **check code**, for example
+   `56-83`. On the gateway, approve **De-socko MacroPad** with your **Owner PIN**, making sure the
+   codes match.
+4. **Add a key.** Pick a key, set **What it does** to **Gateway device or scene**, and choose
+   (search, grouped by room). Save.
+
+**How it behaves:**
+
+- Device keys switch on/off, and a dot on the screen shows when the device is on.
+- Scene keys run the scene.
+- The MacroPad appears in the gateway's list of signed-in devices. Signing it out there (or tapping
+  **Disconnect** on the setup page) stops it.
+
+### MQTT: Node-RED and other systems (optional)
 
 This isn't needed for Home Assistant.
 
@@ -184,6 +206,7 @@ Setup page → **Firmware update** → **Update over Wi-Fi** (fast) or **over Bl
 | Mac shortcuts wrong | In Paired devices, set that device to macOS. |
 | "Not on macOS" on the screen | That Windows shortcut has no Mac equivalent; set a Mac shortcut on that key. |
 | Phone controls do nothing | Make sure the phone is the active device (H1/H2), and the device is set to Android. |
+| `gw` blinking on the screen | Gateway not reachable, or the MacroPad was signed out there. Device status shows why; connect again with a new sign-in code if asked. |
 | `ha` blinking on the screen | Home Assistant not reachable or its sign-in was cancelled. Device status shows why; *Connect Home Assistant* again if asked. |
 | `hm` blinking on the screen | Not connected to the MQTT broker. Device status shows why: login, address or Wi-Fi. |
 | Picture shifted on a 1.5" screen | Hardware → Display → pick the SH1107 option that fits. |
