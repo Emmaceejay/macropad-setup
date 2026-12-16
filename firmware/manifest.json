@@ -1,23 +1,23 @@
 {
- "version": "0.9.5",
- "url": "firmware/macropad-0.9.5-classic.bin",
- "size": 1870608,
- "sha256": "1058cafeab053ecef8860d7f2cfb44151b835a7f3244809a93a6333e6c4fc739",
- "notes": "De-socko gateway: connect with a sign-in code from the gateway and approve once with your Owner PIN, then pick the gateway's devices and scenes for any key. Home Assistant: sign in once and pick devices.",
+ "version": "0.9.6",
+ "url": "firmware/macropad-0.9.6-classic.bin",
+ "size": 1902160,
+ "sha256": "33b05e0adfd8bc9c9dc553943d0d67cc1950770444462dbf8b11b8c0e311d49d",
+ "notes": "Open any installed app from a key, and start-up apps for each computer. Switch your De-socko switches and sockets without a gateway. Cleaner setup page (factory settings tucked away) and more free memory.",
  "builds": {
   "esp32": {
-   "version": "0.9.5",
-   "url": "firmware/macropad-0.9.5-classic.bin",
-   "size": 1870608,
-   "sha256": "1058cafeab053ecef8860d7f2cfb44151b835a7f3244809a93a6333e6c4fc739",
-   "notes": "De-socko gateway: connect with a sign-in code from the gateway and approve once with your Owner PIN, then pick the gateway's devices and scenes for any key. Home Assistant: sign in once and pick devices."
+   "version": "0.9.6",
+   "url": "firmware/macropad-0.9.6-classic.bin",
+   "size": 1902160,
+   "sha256": "33b05e0adfd8bc9c9dc553943d0d67cc1950770444462dbf8b11b8c0e311d49d",
+   "notes": "Open any installed app from a key, and start-up apps for each computer. Switch your De-socko switches and sockets without a gateway. Cleaner setup page (factory settings tucked away) and more free memory."
   },
   "esp32s3": {
-   "version": "0.9.5",
-   "url": "firmware/macropad-0.9.5-s3.bin",
-   "size": 1799328,
-   "sha256": "06974b9ce0c9c84fbd00a1d81b674dad76b5c41a01c0d5ee32f0d6732c8b8126",
-   "notes": "De-socko gateway: connect with a sign-in code from the gateway and approve once with your Owner PIN, then pick the gateway's devices and scenes for any key. Home Assistant: sign in once and pick devices."
+   "version": "0.9.6",
+   "url": "firmware/macropad-0.9.6-s3.bin",
+   "size": 1830032,
+   "sha256": "bcdc011cd0c2d3385b939cc11f43d205a2e5681e182d4269ca20cb89f71b338e",
+   "notes": "Open any installed app from a key, and start-up apps for each computer. Switch your De-socko switches and sockets without a gateway. Cleaner setup page (factory settings tucked away) and more free memory."
   }
  }
 }

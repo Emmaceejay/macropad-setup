@@ -62,6 +62,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
 .grid.g6{grid-template-columns:repeat(3,minmax(0,1fr))}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
 summary{cursor:pointer;font-weight:600}
+.start-apps{margin:-2px 0 10px 12px}.steps{margin:4px 0 8px 18px;padding:0}.start-apps label{margin-top:0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
 .kv span:nth-child(odd){color:var(--muted)}
 .check{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--text)}
@@ -165,6 +166,7 @@ summary{cursor:pointer;font-weight:600}
         <option value="none">Nothing</option>
         <option value="combo">Key / shortcut (e.g. Ctrl+C)</option>
         <option value="text">Type text</option>
+        <option value="app">Open an app (any installed app or program)</option>
         <option value="run">Run a command (Win+R · Spotlight · Alt+F2)</option>
         <option value="media">Media / volume / phone button</option>
         <option value="mouse">Mouse click / scroll</option>
@@ -174,6 +176,7 @@ summary{cursor:pointer;font-weight:600}
         <option value="os">Set this device's system (Windows / Mac / Linux…)</option>
         <option value="ha">Home Assistant device (light, socket, fan, scene…)</option>
         <option value="gw">Gateway device or scene (De-socko gateway)</option>
+        <option value="dev">De-socko switch or socket (no gateway needed)</option>
         <option value="smart">MQTT button / switch (Node-RED, other systems)</option>
       </select>
 
@@ -248,11 +251,35 @@ summary{cursor:pointer;font-weight:600}
             <option value="turn_off">Turn off</option></select></div>
       </div>
 
+      <div id="fApp">
+        <label>App name</label>
+        <input id="appName" maxlength="60" list="appSuggest" placeholder="e.g. Visual Studio Code, Spotify, Excel" autocomplete="off">
+        <datalist id="appSuggest"></datalist>
+        <p class="muted">Type the name as it shows in the Start menu (Windows), Spotlight (Mac, iPad) or the app list (Linux).
+          The MacroPad searches for it there and opens it, so it works with any installed app.</p>
+        <details id="appOther"><summary>Called something else on another system?</summary>
+          <div class="two">
+            <div><label>On Windows</label><input id="appWin" maxlength="60" placeholder="same name"></div>
+            <div><label>On macOS / iPad</label><input id="appMac" maxlength="60" placeholder="same name"></div>
+            <div><label>On Linux</label><input id="appLinux" maxlength="60" placeholder="same name"></div>
+          </div>
+        </details>
+      </div>
+
       <div id="fGw">
         <label>Device or scene</label>
         <input id="gwSearch" placeholder="Search the gateway's devices and scenes…" autocomplete="off">
         <select id="gwEntity" size="7" style="margin-top:6px"></select>
         <p class="muted" id="gwPickHint"></p>
+      </div>
+
+      <div id="fDev">
+        <label>Switch or socket</label>
+        <input id="devSearch" placeholder="Search your De-socko devices…" autocomplete="off">
+        <select id="devEntity" size="7" style="margin-top:6px"></select>
+        <div class="two"><div><label>Pressing the key</label><select id="devDo">
+          <option value="toggle">Switches it on / off</option><option value="on">Turns it on</option><option value="off">Turns it off</option></select></div></div>
+        <p class="muted" id="devPickHint"></p>
       </div>
 
       <div id="fSmart">
@@ -262,8 +289,8 @@ summary{cursor:pointer;font-weight:600}
             <option value="switch">Switch (ON / OFF)</option></select></div>
           <div><label>ID (a-z, 0-9, _)</label><input id="smartId" maxlength="24" placeholder="parlour_light"></div>
         </div>
-        <p class="muted">The MacroPad appears in Home Assistant by itself (Settings → Devices → MQTT). Link this action to a light, scene or
-          anything with the De-socko blueprints, or in your gateway. The same switch ID on two keys controls the same thing.</p>
+        <p class="muted">Sends on your MQTT broker (Advanced → MQTT) for Node-RED or other systems. To control Home Assistant or
+          gateway devices, pick <b>Home Assistant device</b> or <b>Gateway device or scene</b> instead. The same switch ID on two keys controls the same thing.</p>
       </div>
 
       <div id="fHost"><label>Send keystrokes to</label>
@@ -299,35 +326,8 @@ summary{cursor:pointer;font-weight:600}
       <p class="muted"><b>Next page</b> steps the keys through the pages ticked “in the hold cycle” and shows the page name.
         <b>Quick switch</b> lists every key page and menu page on the screen to pick from. Both work with the knob or the joystick
         (up/down move, right picks, left goes back). The menu must stay reachable from click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
-    </section>
-
-    <section>
-      <h2>Hardware</h2>
-      <div class="two">
-        <div><label>Keys fitted</label><select id="keyCount">
-          <option value="12">12 keys (3 × 4)</option><option value="6">6 keys (2 × 3)</option></select></div>
-        <div><label>Display</label><select id="dispType">
-          <option value="auto">Automatic — detect the screen (recommended)</option>
-          <option value="ssd1306">0.96" SSD1306 (128×64)</option>
-          <option value="sh1106">1.3" SH1106 (128×64)</option>
-          <option value="ssd1309">1.54" / 2.42" SSD1309 (128×64)</option>
-          <option value="sh1107">1.5" SH1107 (128×128) — GME128128-01-IIC, HiLetgo &amp; most 1.5" modules</option>
-          <option value="sh1107_alt">SH1107 (128×128) — other boards (try if the picture is shifted)</option>
-          <option value="sh1107_seeed">1.12" SH1107 (128×128) — Seeed Grove</option>
-          <option value="ssd1327">1.5" SSD1327 (128×128)</option>
-          <option value="none">No display</option></select></div>
-        <div><label>Display address</label><select id="dispAddr">
-          <option value="60">0x3C (most modules)</option><option value="61">0x3D</option></select></div>
-        <div><label>Display rotation</label><select id="dispRot">
-          <option value="0">Normal</option><option value="180">Upside down</option></select></div>
-      </div>
-      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA <span class="pinSda">21</span>, SCL <span class="pinScl">22</span>). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
-
-      <details id="joyBox">
-        <summary>Joystick</summary>
-        <p class="muted">KY-023 style: VRX → GPIO <span class="pinJx">39</span>, VRY → GPIO <span class="pinJy">35</span>, SW → GPIO <span class="pinSw">23</span>, <b>+5V pin → 3.3 V</b>, GND → GND.
-          Don't touch the stick while the MacroPad starts (it measures the centre). In the menu: up/down move, left = back, right = select.</p>
-        <label class="check"><input type="checkbox" id="joyEnabled"> Joystick fitted</label>
+      <div id="joyUser" class="hide">
+        <h3>Joystick</h3>
         <div class="two">
           <div><label>Outside the menu</label><select id="joyMode">
             <option value="mouse">Mouse pointer</option><option value="arrows">Arrow keys (TV boxes, lists)</option>
@@ -336,45 +336,8 @@ summary{cursor:pointer;font-weight:600}
         </div>
         <label class="check"><input type="checkbox" id="joyInvX"> Invert left/right</label>
         <label class="check"><input type="checkbox" id="joyInvY"> Invert up/down</label>
-        <label class="check"><input type="checkbox" id="joySwap"> Swap axes (stick mounted sideways)</label>
-        <p class="muted">Tip: set the knob <b>Click</b> to "Mouse left click" if you use the stick as a mouse; open the menu with <b>Hold</b>.</p>
-      </details>
-
-      <details id="bootBox">
-        <summary>Start-up screen</summary>
-        <label class="check"><input type="checkbox" id="bootShow"> Show the brand animation at start-up (about 3 s)</label>
-        <div class="two">
-          <div><label>Title (max 8)</label><input id="bootTitle" maxlength="8"></div>
-          <div><label>Company line (max 25)</label><input id="bootSub" maxlength="25"></div>
-        </div>
-        <label>Tagline (max 25)</label><input id="bootTag" maxlength="25">
-      </details>
-
-      <details id="usbBox">
-        <summary>USB keyboard &amp; mouse adapter</summary>
-        <p class="muted">Plug a wired USB keyboard and mouse into an adapter and the MacroPad passes them to the paired device over Bluetooth.</p>
-        <label>Adapter</label>
-        <select id="usbType">
-          <option value="none">None</option>
-          <option value="ch9350">CH9350L module (2 USB ports)</option>
-          <option value="uart_hid">Other USB-host board (generic UART protocol)</option>
-          <option value="native">This board's own USB host port</option>
-        </select>
-        <div id="usbPins" class="two">
-          <div><label>ESP32 RX pin (adapter TX)</label><select id="usbRx"></select></div>
-          <div><label>ESP32 TX pin (adapter RX)</label><select id="usbTx"></select></div>
-          <div><label>Baud rate</label><select id="usbBaud">
-            <option>115200</option><option>57600</option><option>38400</option><option>300000</option></select></div>
-        </div>
-        <p class="muted" id="usbHint"></p>
-      </details>
-
-      <details id="statusBox">
-        <summary>Device status</summary>
-        <div class="kv" id="statusKv" style="margin-top:8px"></div>
-        <div class="row" style="margin-top:10px"><button id="btnStatus">Refresh</button>
-          <button id="btnForgetLayers">Forget device layers</button></div>
-      </details>
+        <p class="muted">In the menu: up/down move, left = back, right = select. Using the stick as a mouse? Set the knob <b>Click</b> to "Mouse left click" and open the menu with <b>Hold</b>.</p>
+      </div>
     </section>
 
     <section id="haBox">
@@ -422,9 +385,34 @@ summary{cursor:pointer;font-weight:600}
       </div>
     </section>
 
+    <section id="dsBox">
+      <h2>De-socko switches &amp; sockets <span class="muted">(no gateway needed)</span></h2>
+      <div id="dsOff">
+        <p class="muted">The MacroPad switches your De-socko devices directly over your Wi-Fi, like the phone app does, with or
+          without a gateway. You choose which ones it may use.</p>
+        <ol class="muted steps">
+          <li>In the <b>AI Gateway app</b> on the phone that owns your devices: <b>Settings → People → Add a MacroPad</b>.</li>
+          <li>Choose the switches it may use and confirm with your screen lock. A QR code appears.</li>
+          <li>Same phone as the app: tap <b>Copy</b> in the app and paste it below. On a computer or another phone: scan it.</li>
+        </ol>
+        <label>The MacroPad's code</label>
+        <input id="dsCode" maxlength="300" placeholder="Paste it here: aigateway://macropad?…" autocomplete="off">
+        <div class="row"><button id="btnDsConnect" class="primary">Add the MacroPad</button><button id="btnDsScan">Scan the QR code</button></div>
+        <video id="dsVideo" class="hide" playsinline muted style="width:100%;max-width:320px;border-radius:8px;margin-top:8px"></video>
+      </div>
+      <div id="dsOn" class="hide">
+        <p>Member of <b id="dsHome"></b></p>
+        <p class="muted">Status: <span id="dsStatus">–</span></p>
+        <p class="muted">Add a key: pick a key or menu action → <b>What it does</b> → <b>De-socko switch or socket</b>.
+          Works at home on the same Wi-Fi as the devices. To change which devices it may use, edit the MacroPad under People in the app.</p>
+        <div class="row"><button id="btnDsDisconnect" class="danger">Disconnect</button></div>
+      </div>
+    </section>
+
     <section id="smartBox">
-      <h2>MQTT <span class="muted">(De-socko gateway, Node-RED, other MQTT systems)</span></h2>
-      <p class="muted">For Home Assistant you don't need this — use <b>Connect Home Assistant</b> above.</p>
+      <details id="smartDetails">
+      <summary><h2 style="display:inline">MQTT</h2> <span class="muted">— advanced: Node-RED and other MQTT systems</span></summary>
+      <p class="muted">Not needed for Home Assistant or the De-socko gateway: connect them above.</p>
       <label class="check"><input type="checkbox" id="smEnabled"> Connect to my MQTT broker (needs Wi-Fi)</label>
       <div id="smFields">
         <div class="two">
@@ -435,7 +423,7 @@ summary{cursor:pointer;font-weight:600}
         </div>
         <label class="check"><input type="checkbox" id="smTls"> Encrypted (TLS, port usually 8883 — the broker needs a certificate from a public authority)</label>
         <label class="check"><input type="checkbox" id="smHa"> Show the MacroPad in Home Assistant automatically (MQTT discovery)</label>
-        <details><summary>Advanced</summary>
+        <details><summary>Topics</summary>
           <div class="two">
             <div><label>Topic prefix</label><input id="smPrefix" maxlength="32"></div>
             <div><label>Home Assistant discovery prefix</label><input id="smHaPrefix" maxlength="32"></div>
@@ -444,9 +432,9 @@ summary{cursor:pointer;font-weight:600}
         </details>
         <p class="muted">Status: <span id="smStatus">–</span></p>
       </div>
-      <p class="muted">Use a separate broker user for the MacroPad. The password stays on the MacroPad and shows as ********.
-        Add “Smart home” actions to any key or menu page, then link them in Home Assistant with the De-socko blueprints
-        (<a href="https://github.com/Emmaceejay/macropad-setup/tree/main/home-assistant" target="_blank" rel="noopener">get them here</a>).</p>
+      <p class="muted">Use a separate broker user for the MacroPad; the password stays on the MacroPad. “MQTT button / switch” actions send
+        <code>pressed</code> or <code>ON</code>/<code>OFF</code> on their topic; with discovery on, Home Assistant lists them as triggers and switches of the MacroPad.</p>
+      </details>
     </section>
 
     <section>
@@ -491,10 +479,6 @@ summary{cursor:pointer;font-weight:600}
         <button id="btnFwWifi" class="primary">Update over Wi-Fi (fast)</button>
         <button id="btnFwBle">Update over Bluetooth</button>
       </div>
-      <details style="margin-top:10px"><summary>Install a .bin file</summary>
-        <p class="muted">For custom builds: choose the app firmware file (<code>firmware.bin</code>, not the "full" file). It is sent over Bluetooth.</p>
-        <button id="btnFwFile">Choose firmware file…</button>
-      </details>
       <p class="muted">Your keys, menu, Wi-Fi and pairing are kept. If a new version fails to start, the MacroPad goes back to the previous one by itself.</p>
     </section>
 
@@ -507,6 +491,73 @@ summary{cursor:pointer;font-weight:600}
         <button id="btnReboot">Restart MacroPad</button>
       </div>
       <p class="muted">Backups don't include Wi-Fi passwords, the API key or the smart-home password.</p>
+      <details id="statusBox">
+        <summary>Device information</summary>
+        <div class="kv" id="statusKv" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:10px"><button id="btnStatus">Refresh</button>
+          <button id="btnForgetLayers">Forget device layers</button></div>
+      </details>
+    </section>
+
+    <section id="factoryBox">
+      <details>
+        <summary><h2 style="display:inline">Factory settings</h2> <span class="muted">— set when the MacroPad is assembled</span></summary>
+        <p class="banner warn">These match the parts inside your MacroPad. You don't need to change them; a wrong setting can turn off the screen, joystick or adapter until it's set back.</p>
+        <h3>Keys and screen</h3>
+      <div class="two">
+        <div><label>Keys fitted</label><select id="keyCount">
+          <option value="12">12 keys (3 × 4)</option><option value="6">6 keys (2 × 3)</option></select></div>
+        <div><label>Display</label><select id="dispType">
+          <option value="auto">Automatic — detect the screen (recommended)</option>
+          <option value="ssd1306">0.96" SSD1306 (128×64)</option>
+          <option value="sh1106">1.3" SH1106 (128×64)</option>
+          <option value="ssd1309">1.54" / 2.42" SSD1309 (128×64)</option>
+          <option value="sh1107">1.5" SH1107 (128×128) — GME128128-01-IIC, HiLetgo &amp; most 1.5" modules</option>
+          <option value="sh1107_alt">SH1107 (128×128) — other boards (try if the picture is shifted)</option>
+          <option value="sh1107_seeed">1.12" SH1107 (128×128) — Seeed Grove</option>
+          <option value="ssd1327">1.5" SSD1327 (128×128)</option>
+          <option value="none">No display</option></select></div>
+        <div><label>Display address</label><select id="dispAddr">
+          <option value="60">0x3C (most modules)</option><option value="61">0x3D</option></select></div>
+        <div><label>Display rotation</label><select id="dispRot">
+          <option value="0">Normal</option><option value="180">Upside down</option></select></div>
+      </div>
+      <p class="muted">All displays use the same 4 wires (VCC, GND, SDA <span class="pinSda">21</span>, SCL <span class="pinScl">22</span>). "Automatic" tells 0.96"/2.42" (SSD1306/SSD1309), 1.3" (SH1106) and 1.5" (SH1107) screens apart by itself; pick a model only for the 1.5" SSD1327 or if detection gets it wrong. Display and adapter changes apply after a restart. Device status shows what was detected.</p>
+
+
+
+
+      <h3>Joystick</h3>
+      <p class="muted">Wiring (KY-023 style): VRX → GPIO <span class="pinJx">39</span>, VRY → GPIO <span class="pinJy">35</span>, SW → GPIO <span class="pinSw">23</span>, <b>+5V pin → 3.3 V</b>, GND → GND. The stick must not be touched while the MacroPad starts (it measures the centre).</p>
+      <label class="check"><input type="checkbox" id="joyEnabled"> Joystick fitted</label>
+      <label class="check"><input type="checkbox" id="joySwap"> Swap axes (stick mounted sideways)</label>
+      <h3>Start-up screen</h3>
+        <label class="check"><input type="checkbox" id="bootShow"> Show the brand animation at start-up (about 3 s)</label>
+        <div class="two">
+          <div><label>Title (max 8)</label><input id="bootTitle" maxlength="8"></div>
+          <div><label>Company line (max 25)</label><input id="bootSub" maxlength="25"></div>
+        </div>
+        <label>Tagline (max 25)</label><input id="bootTag" maxlength="25">
+      <h3>USB keyboard &amp; mouse adapter</h3>
+        <p class="muted">Plug a wired USB keyboard and mouse into an adapter and the MacroPad passes them to the paired device over Bluetooth.</p>
+        <label>Adapter</label>
+        <select id="usbType">
+          <option value="none">None</option>
+          <option value="ch9350">CH9350L module (2 USB ports)</option>
+          <option value="uart_hid">Other USB-host board (generic UART protocol)</option>
+          <option value="native">This board's own USB host port</option>
+        </select>
+        <div id="usbPins" class="two">
+          <div><label>ESP32 RX pin (adapter TX)</label><select id="usbRx"></select></div>
+          <div><label>ESP32 TX pin (adapter RX)</label><select id="usbTx"></select></div>
+          <div><label>Baud rate</label><select id="usbBaud">
+            <option>115200</option><option>57600</option><option>38400</option><option>300000</option></select></div>
+        </div>
+        <p class="muted" id="usbHint"></p>
+      <h3>Install a firmware file</h3>
+        <p class="muted">For custom builds: choose the app firmware file (<code>firmware.bin</code>, not the "full" file). It is sent over Bluetooth.</p>
+        <button id="btnFwFile">Choose firmware file…</button>
+      </details>
     </section>
   </div>
 </main>
@@ -600,7 +651,8 @@ async function connect() {
     const svc = await gatt.getPrimaryService(SVC);
     for (const [k, u] of Object.entries(UUID)) chr[k] = await svc.getCharacteristic(u);
     info = await readJson(chr.info);
-    $("devInfo").textContent = `${info.name} · firmware ${info.fw} · ${info.board || BUILD_NAMES[buildId()]}${info.chip ? " (" + info.chip + ")" : ""}`;
+    $("devInfo").textContent = `${info.name} · version ${info.fw}`;
+    $("devInfo").title = `${info.board || BUILD_NAMES[buildId()]}${info.chip ? " (" + info.chip + ")" : ""}`;   // hardware details on hover
     busy("Pairing… accept any pairing request, then hold the knob on the MacroPad to allow setup.");
     pill("Hold the knob", "warn");
     await ensureUnlocked();
@@ -692,13 +744,13 @@ async function refreshStatus() {
     lastStatus = s;
     const kv = $("statusKv"); kv.innerHTML = "";
     const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
-    const rows = [["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
-                  ["Smart home", s.smart], ["Display", s.display], ["Joystick", s.joystick], ["USB adapter", s.usb],
+    const rows = [["Model", `${info?.board || BUILD_NAMES[buildId()]}${info?.chip ? " (" + info.chip + ")" : ""}`], ["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
+                  ["De-socko devices", s.ds], ["MQTT", s.smart], ["Screen", s.display], ["Joystick", s.joystick], ["USB adapter", s.usb],
                   ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
     statusError = null;
-    renderDevices(); renderSmartStatus(); renderHa(); renderGw();
+    renderDevices(); renderSmartStatus(); renderHa(); renderGw(); renderDs();
   } catch (e) {
     statusError = e.message || String(e);
     const kv = $("statusKv"); kv.innerHTML = "";
@@ -715,7 +767,7 @@ function renderDevices() {
   box.innerHTML = "";
   const devs = lastStatus?.devices || [];
   $("devHint").textContent = !chr.ctrl ? "Connect to see your paired devices."
-    : statusError ? "Couldn't read the paired devices (" + statusError + ") — tap Refresh under Device status."
+    : statusError ? "Couldn't read the paired devices (" + statusError + ") — tap Refresh under Backup & device → Device information."
     : !lastStatus ? "Reading…"
     : devs.length ? "Changes apply straight away (no need to save). ✓ = receiving keystrokes now."
     : "No device paired yet — pair the MacroPad from your computer or phone's Bluetooth settings.";
@@ -732,11 +784,32 @@ function renderDevices() {
       catch (e) { busy(null); alert(e.message); }
     };
     box.appendChild(row);
+    if (Array.isArray(d.apps) && d.os !== "android") {   // 0.9.6+: start-up apps of this computer
+      const ar = document.createElement("div"); ar.className = "start-apps";
+      ar.innerHTML = `<label>Start-up apps <span class="muted">(up to 3, separated by commas)</span></label>
+        <div class="row"><input placeholder="e.g. Outlook, Microsoft Teams" maxlength="190" style="flex:1"><button>Save</button></div>`;
+      const inp = ar.querySelector("input"), btn = ar.querySelector("button");
+      inp.value = d.apps.join(", ");
+      btn.onclick = async () => {
+        const apps = inp.value.split(",").map(a => a.trim()).filter(Boolean);
+        if (apps.length > 3) return alert("Up to 3 start-up apps per device.");
+        if (apps.some(a => a.length > 60)) return alert("App names can be up to 60 characters.");
+        try { await ensureUnlocked(); await cmd({ cmd:"device_apps", n:d.n, apps }); await waitStatus(["ok"], 5000); busy(null); refreshStatus(); }
+        catch (e) { busy(null); alert(e.message); }
+      };
+      box.appendChild(ar);
+    }
+  }
+  if (devs.some(d => Array.isArray(d.apps))) {
+    const p = document.createElement("p"); p.className = "muted";
+    p.textContent = "Start-up apps open the first time you use the MacroPad after it connects to that device (not while it's still locked).";
+    box.appendChild(p);
   }
 }
 
 function renderSmart() {
   const S = config.smart;
+  if (S.enabled) $("smartDetails").open = true;   // in use: show it
   $("smEnabled").checked = !!S.enabled; $("smFields").classList.toggle("hide", !S.enabled);
   $("smHost").value = S.host || ""; $("smPort").value = S.port || 1883; $("smUser").value = S.user || ""; $("smPass").value = S.pass || "";
   $("smTls").checked = !!S.tls; $("smHa").checked = S.ha !== false;
@@ -826,10 +899,13 @@ function slug(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").re
 function checkAction(k, where) {
   if (k.a === "combo" && !k.k) return `${where}: choose a key.`;
   if ((k.a === "text" || k.a === "run") && !k.t) return `${where}: text is empty.`;
+  if (k.a === "app" && !(k.t || "").trim()) return `${where}: type the app's name.`;
+  if (k.a === "app" && [k.t, k.win, k.mac, k.linux].some(v => v && v.trim().length > 60)) return `${where}: app names can be up to 60 characters.`;
   if (k.a === "ai" && !k.t) return `${where}: the AI prompt is empty.`;
   if (k.a === "smart" && !SMART_ID.test(k.id || "")) return `${where}: the smart home ID must be 1-24 characters a-z, 0-9 or _.`;
   if (k.a === "ha" && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(k.e || "")) return `${where}: choose a Home Assistant device.`;
   if (k.a === "gw" && !/^(dev|scene):[A-Za-z0-9_.-]{1,64}$/.test(k.e || "")) return `${where}: choose a gateway device or scene.`;
+  if (k.a === "dev" && !/^[0-9a-f]{12}:([0-9]|[12][0-9]|3[01])$/.test(k.e || "")) return `${where}: choose a De-socko switch or socket.`;
   if (k.a === "layer" && k.k !== "next") {
     const P = config.pages[parseInt(k.k) - 1];
     if (!P || !P.keys) return `${where}: it switches to a page that isn't on the keys.`;
@@ -881,7 +957,7 @@ function remapPages(map) {
 }
 
 // ---------- Rendering ----------
-function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); renderHa(); renderGw(); }
+function renderAll() { renderOldFw(); renderPageTabs(); renderPage(); renderFavs(); renderEditor(); renderKnob(); renderHardware(); renderWifi(); renderAi(); renderSmart(); renderDevices(); renderHa(); renderGw(); renderDs(); }
 
 function renderOldFw() {
   const old = fwTooOld();
@@ -1013,7 +1089,12 @@ function renderEditor() {
   show("fCombo", k.a === "combo"); show("fText", ["text","run","ai"].includes(k.a)); show("fMedia", k.a === "media");
   show("fMouse", k.a === "mouse"); show("fLayer", k.a === "layer"); show("fHost", k.a === "host");
   show("fOs", k.a === "os"); show("fSmart", k.a === "smart"); show("fAdapt", ["combo","run"].includes(k.a));
-  show("fHa", k.a === "ha"); show("fGw", k.a === "gw");
+  show("fHa", k.a === "ha"); show("fGw", k.a === "gw"); show("fApp", k.a === "app"); show("fDev", k.a === "dev");
+  if (k.a === "dev") { renderDevPicker(k); $("devDo").value = k.s || "toggle"; }
+  if (k.a === "app") {
+    $("appName").value = k.t || ""; $("appWin").value = k.win || ""; $("appMac").value = k.mac || ""; $("appLinux").value = k.linux || "";
+    if (k.win || k.mac || k.linux) $("appOther").open = true;
+  }
   if (k.a === "ha") renderHaPicker(k);
   if (k.a === "gw") renderGwPicker(k);
   show("tagBox", onKey); show("favBox", k.a !== "none");
@@ -1057,6 +1138,7 @@ function renderHardware() {
   nativeOpt.disabled = !native; nativeOpt.textContent = native ? "This board's own USB host port" : "This board's own USB host port (not on this board)";
   const J = config.joystick;
   $("joyEnabled").checked = !!J.enabled; $("joyMode").value = J.mode; $("joySpeed").value = J.speed; $("joySpeedVal").textContent = J.speed;
+  $("joyUser").classList.toggle("hide", !J.enabled);
   $("joyInvX").checked = !!J.invertX; $("joyInvY").checked = !!J.invertY; $("joySwap").checked = !!J.swapXY;
   $("bootShow").checked = !!config.boot.show; $("bootTitle").value = config.boot.title;
   $("bootSub").value = config.boot.subtitle; $("bootTag").value = config.boot.tagline;
@@ -1107,7 +1189,7 @@ function renderAi() {
 function updateTarget(fn) { const k = target(); if (!k) return; fn(k); markDirty(); renderPage(); renderFavs(); }
 
 $("act").onchange = e => updateTarget(k => {
-  for (const f of ["m","k","t","nl","id","adapt","e","s"]) delete k[f];   // (e: HA entity or gateway target)
+  for (const f of ["m","k","t","nl","id","adapt","e","s","win","mac","linux"]) delete k[f];   // (e: HA entity or gateway target)
   k.a = e.target.value;
   if (k.a === "media") k.k = "play";
   if (k.a === "mouse") k.k = "left";
@@ -1116,6 +1198,8 @@ $("act").onchange = e => updateTarget(k => {
   if (k.a === "smart") { k.k = "button"; k.id = slug(k.label); }   // the ID follows the name until you edit it
   if (k.a === "ha") { k.s = "toggle"; haAutoName.add(k); if (!haEntities) loadHaEntities(); }
   if (k.a === "gw") { haAutoName.add(k); if (!gwList) loadGwList(); }
+  if (k.a === "app") haAutoName.add(k);
+  if (k.a === "dev") { haAutoName.add(k); if (!dsList) loadDsList(); }   // name and tag follow the app until you edit them
   if (k.a === "none") config.favorites = config.favorites.filter(([p, i]) => !(p === pageIdx && i === slotIdx));
   renderEditor();
 });
@@ -1420,6 +1504,19 @@ function renderHaPicker(k) {
 function autoTag(name) { return (name || "").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean)
   .map((w, i, a) => a.length > 1 ? w.slice(0, i === 0 ? 3 : 2) : w.slice(0, 5)).join("").slice(0, 5).toUpperCase(); }
 
+// ---------- Open an app ----------
+const APP_SUGGEST = ["Google Chrome","Microsoft Edge","Firefox","Visual Studio Code","Spotify","WhatsApp","Microsoft Teams",
+  "Outlook","Word","Excel","PowerPoint","OneNote","Zoom","Slack","Discord","Notepad","Calculator","File Explorer",
+  "Terminal","Settings","Photos","Camera","VLC media player","OBS Studio","Steam","Notion","Telegram","Finder","Safari"];
+$("appSuggest").innerHTML = APP_SUGGEST.map(a => `<option value="${a}">`).join("");
+$("appName").oninput = e => updateTarget(k => {
+  const old = k.t;
+  k.t = e.target.value;
+  if (haAutoName.has(k) || !k.label || k.label === old) { k.label = k.t.slice(0, 23); $("label").value = k.label; k.tag = autoTag(k.t); $("tag").value = k.tag; }
+});
+for (const [id, f] of [["appWin","win"],["appMac","mac"],["appLinux","linux"]])
+  $(id).oninput = e => updateTarget(k => { if (e.target.value.trim()) k[f] = e.target.value; else delete k[f]; });
+
 $("haSearch").oninput = () => { const k = target(); if (k) renderHaPicker(k); };
 $("haEntity").onchange = e => updateTarget(k => {
   const ent = haEntities?.find(x => x[0] === e.target.value);
@@ -1565,6 +1662,108 @@ $("gwEntity").onchange = e => updateTarget(k => {
 });
 $("btnGwConnect").onclick = gwConnect;
 $("btnGwDisconnect").onclick = gwDisconnect;
+
+// ---------- De-socko switches & sockets without a gateway (0.9.6+) ----------
+let dsList = null, dsLoading = false;
+function dsSupported() { return !!(info && !isNewer("0.9.6", info.fw)); }
+function dsConnected() { return !!(config && config.ds && config.ds.key); }
+function renderDs() {
+  if (!config) return;
+  const on = dsConnected();
+  $("dsBox").classList.toggle("hide", !!info && !dsSupported());
+  $("dsOff").classList.toggle("hide", on); $("dsOn").classList.toggle("hide", !on);
+  if (on) { $("dsHome").textContent = config.ds.home || "your home"; $("dsStatus").textContent = lastStatus?.ds || "–"; }
+}
+async function dsConnect(code) {
+  if (!chr.ctrl) return alert("Connect to the MacroPad first.");
+  if (dirty) return alert("Save your changes to the MacroPad first.");
+  if (!config.wifi.length) return alert("Add your Wi-Fi network in the Wi-Fi section and save first — the MacroPad reaches your devices over Wi-Fi.");
+  code = (code || $("dsCode").value).trim();
+  if (!/^aigateway:\/\/macropad\?/.test(code)) return alert("That isn't the MacroPad code. In the AI Gateway app: Settings → People → Add a MacroPad.");
+  try {
+    busy("Adding the MacroPad…");
+    await ensureUnlocked(() => busy("HOLD the knob on the MacroPad to allow."));
+    await cmd({ cmd:"ds_join", code });
+    const s = await waitStatus(["ok"], 15000);
+    $("dsCode").value = ""; dsList = null;
+    await download(); await refreshStatus();
+    pill("Connected", "ok");
+    alert(s.msg + " ✓\n\nNow pick a key → What it does → De-socko switch or socket.");
+  } catch (e) { busy(null); pill("Connected", "ok"); alert("Couldn't add the MacroPad: " + e.message); }
+}
+async function dsDisconnect() {
+  if (!confirm("Disconnect the MacroPad from your De-socko devices? Keys using them stop working. Also remove it under People in the app.")) return;
+  try {
+    busy("Disconnecting…"); await ensureUnlocked();
+    await cmd({ cmd:"ds_logout" }); const s = await waitStatus(["ok"], 10000);
+    dsList = null; await download(); await refreshStatus(); pill("Connected", "ok"); alert(s.msg);
+  } catch (e) { busy(null); alert(e.message); }
+}
+// Camera QR scan (Chrome / Edge on Android, ChromeOS, macOS have BarcodeDetector)
+let dsStream = null;
+async function dsScan() {
+  if (!("BarcodeDetector" in window)) return alert("This browser can't scan QR codes. Copy the code's text in the app (tap the QR code → Copy) and paste it below.");
+  const video = $("dsVideo");
+  try {
+    dsStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    video.srcObject = dsStream; video.classList.remove("hide"); await video.play();
+    const det = new BarcodeDetector({ formats: ["qr_code"] });
+    const t0 = Date.now();
+    while (dsStream && Date.now() - t0 < 60000) {
+      const codes = await det.detect(video).catch(() => []);
+      const hit = codes.map(c => c.rawValue).find(v => /^aigateway:\/\/macropad\?/.test(v));
+      if (hit) { dsStopScan(); return dsConnect(hit); }
+      await sleep(250);
+    }
+    dsStopScan();
+  } catch (e) { dsStopScan(); alert("Couldn't use the camera: " + e.message); }
+}
+function dsStopScan() { if (dsStream) dsStream.getTracks().forEach(t => t.stop()); dsStream = null; $("dsVideo").classList.add("hide"); }
+async function loadDsList() {
+  if (dsLoading || !chr.ctrl || !dsConnected()) { renderEditor(); return; }
+  dsLoading = true; renderEditor();
+  try {
+    await cmd({ cmd:"ds_list" });
+    const s = await waitStatus(["ready"], 30000);
+    dsList = await readChunks(s);
+  } catch (e) { dsList = null; $("devPickHint").textContent = "Couldn't read your devices: " + e.message; dsLoading = false; return; }
+  dsLoading = false; renderEditor();
+}
+function renderDevPicker(k) {
+  const sel = $("devEntity"), q = $("devSearch").value.trim().toLowerCase();
+  if (!dsConnected()) { sel.innerHTML = ""; sel.classList.add("hide"); $("devSearch").classList.add("hide");
+    $("devPickHint").textContent = "Add the MacroPad in the phone app first (De-socko switches & sockets section below), then come back here."; return; }
+  sel.classList.remove("hide"); $("devSearch").classList.remove("hide");
+  if (!dsList) { sel.innerHTML = ""; $("devPickHint").textContent = dsLoading ? "Looking for your devices on the Wi-Fi…" : "";
+    if (!dsLoading) loadDsList(); return; }
+  const list = dsList.filter(([id, name, dev]) => !q || (name + " " + dev).toLowerCase().includes(q));
+  const byDev = {};
+  for (const e of list) (byDev[e[2] || "Device"] ||= []).push(e);
+  sel.innerHTML = "";
+  for (const dev of Object.keys(byDev).sort()) {
+    const g = document.createElement("optgroup"); g.label = dev;
+    for (const [id, name, , kind] of byDev[dev]) { const o = document.createElement("option"); o.value = id; o.textContent = `${GW_ICONS[kind] || "•"} ${name}`; g.appendChild(o); }
+    sel.appendChild(g);
+  }
+  if (k.e && !dsList.some(e => e[0] === k.e)) {
+    const o = document.createElement("option"); o.value = k.e; o.textContent = `⚠ ${k.label || k.e} (not found now — offline or no longer shared)`; sel.prepend(o);
+  }
+  sel.value = k.e || "";
+  $("devPickHint").textContent = dsList.length ? `${dsList.length} switches and sockets shared with the MacroPad` + (q ? ` · ${list.length} match` : "")
+    : "None found. Check the MacroPad is on the same Wi-Fi, and that the app shares devices with it (People → the MacroPad).";
+}
+$("devSearch").oninput = () => { const k = target(); if (k) renderDevPicker(k); };
+$("devEntity").onchange = e => updateTarget(k => {
+  const ent = dsList?.find(x => x[0] === e.target.value);
+  const oldName = dsList?.find(x => x[0] === k.e)?.[1];
+  k.e = e.target.value;
+  if (ent && (haAutoName.has(k) || !k.label || k.label === oldName)) { k.label = ent[1].slice(0, 23); $("label").value = k.label; k.tag = autoTag(ent[1]); $("tag").value = k.tag; }
+  renderDevPicker(k);
+});
+$("devDo").onchange = e => updateTarget(k => { if (e.target.value === "toggle") delete k.s; else k.s = e.target.value; });
+$("btnDsScan").onclick = dsScan;
+$("btnDsConnect").onclick = () => dsConnect();
+$("btnDsDisconnect").onclick = dsDisconnect;
 
 // ---------- Phone & TV presets ----------
 // Generated from the firmware defaults (src/settings.cpp) by tools/sync_presets.py
