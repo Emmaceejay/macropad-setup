@@ -92,6 +92,8 @@ summary{cursor:pointer;font-weight:600}
   </section>
 
   <div id="editor" class="hide">
+    <div id="recoverBox" class="banner warn hide">This MacroPad has firmware <b>0.9.1</b>, which restarts when the setup page reads its
+      settings. Your settings are safe. Install the update below (Wi-Fi or Bluetooth), then tap <b>Connect</b> again.</div>
     <section id="askBox">
       <h2>Ask AI → type on PC</h2>
       <p class="muted">Click where you want the answer on your PC first. Tip: use your phone keyboard's 🎤 to speak the question.</p>
@@ -535,6 +537,8 @@ async function connect() {
     pill("Hold the knob", "warn");
     await ensureUnlocked();
     pill("Connected", "ok");
+    // Firmware 0.9.1 restarts when asked for its settings: offer only the update, which fixes it
+    if (info.fw === "0.9.1") { recoveryMode(); return; }
     await download();
     refreshStatus();
     loadManifest();
@@ -548,8 +552,7 @@ async function connect() {
 async function download() {
   busy("Reading settings…");
   await cmd({ cmd:"get" });
-  const s = await status();
-  if (s.state !== "ready") throw new Error(s.msg || "Device not ready");
+  const s = await waitStatus(["ready"], 15000);   // 0.9.2+: the MacroPad prepares it first ("busy")
   const bytes = new Uint8Array(s.size);
   for (let i = 0, off = 0; off < s.size; i++, off += s.chunk) {
     await cmd({ cmd:"chunk", i });
@@ -609,7 +612,7 @@ async function refreshStatus() {
   if (!chr.ctrl) return;
   try {
     await cmd({ cmd:"device" });
-    const s = await status();
+    const s = await waitStatus(["ok"], 8000);
     lastStatus = s;
     const kv = $("statusKv"); kv.innerHTML = "";
     const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
@@ -715,6 +718,14 @@ function loadConfig(c) {
   config = c; pageIdx = Math.max(0, c.pages.findIndex(P => P.keys)); slotIdx = 0; dirty = false;
   $("editor").classList.remove("hide"); $("saveBar").classList.remove("hide");
   renderAll();
+}
+
+function recoveryMode() {
+  busy(null);
+  $("editor").classList.remove("hide");
+  for (const el of $("editor").children) el.classList.toggle("hide", el.id !== "fwBox" && el.id !== "recoverBox");
+  $("recoverBox").classList.remove("hide");
+  loadManifest();
 }
 
 // Firmware older than 0.9.1 has no pages: show settings, but don't send pages to it
