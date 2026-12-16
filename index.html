@@ -230,7 +230,7 @@ summary{cursor:pointer;font-weight:600}
           <option value="menu">Open menu</option><option value="play">Play / Pause</option>
           <option value="mute">Mute</option><option value="leftclick">Mouse left click</option><option value="none">Nothing</option></select></div>
         <div><label>Hold (1 s)</label><select id="knobHold">
-          <option value="layer">Next key layer</option><option value="menu">Open menu</option><option value="none">Nothing</option></select></div>
+          <option value="switch">Quick switch (all key layers + menus)</option><option value="layer">Next key layer</option><option value="menu">Open menu</option><option value="none">Nothing</option></select></div>
       </div>
       <div class="two">
         <div><label>Encoder steps per click</label><select id="knobSteps">
@@ -239,7 +239,7 @@ summary{cursor:pointer;font-weight:600}
       </div>
       <label class="check"><input type="checkbox" id="knobReverse"> Reverse turn direction</label>
       <p class="muted">If one click moves 2 or 4 places, pick a bigger number; if it takes several clicks to move once, pick a smaller one.</p>
-      <p class="muted">The menu must stay on click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
+      <p class="muted">Quick switch shows every key layer and every menu folder in one list on the screen: pick a layer to change the keys, or a folder to open it. Works with the knob or the joystick (up/down to move, right to pick, left to go back). The menu must stay on click or hold. Holding the knob always approves setup when "Allow setup?" is shown.</p>
     </section>
 
     <section>
@@ -562,7 +562,7 @@ function loadConfig(c) {
   for (const L of c.layers) { L.keys = L.keys || []; while (L.keys.length < NKEYS) L.keys.push(defaultKey()); }
   c.menu = (c.menu || []).slice(0, MAX_FOLDERS);
   for (const F of c.menu) F.items = (F.items || []).slice(0, MAX_ITEMS);
-  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"layer", reverse:false, steps:4 }, c.knob);
+  c.knob = Object.assign({ turn:"volume", click:"menu", hold:"switch", reverse:false, steps:4 }, c.knob);
   c.joystick = Object.assign({ enabled:false, mode:"mouse", speed:5, invertX:false, invertY:false, swapXY:false }, c.joystick);
   c.display = Object.assign({ type:"auto", addr:60, rotate:0 }, c.display);
   c.bridge = Object.assign({ type:"none", rx:36, tx:5, baud:115200 }, c.bridge);
@@ -590,7 +590,7 @@ function validate() {
       const p = checkAction(k, `Menu "${F.name}", item ${i + 1}`); if (p) return p;
     }
   }
-  if (config.knob.click !== "menu" && config.knob.hold !== "menu") return "The knob menu must stay on click or hold.";
+  if (config.knob.click !== "menu" && !["menu","switch"].includes(config.knob.hold)) return "The knob menu must stay on click or hold (Open menu or Quick switch).";
   if (["ch9350","uart_hid"].includes(config.bridge.type) && config.bridge.rx === config.bridge.tx) return "Adapter RX and TX must be different pins.";
   if (config.ai.url && !config.ai.url.startsWith("https://")) return "AI URL must start with https://";
   return null;
