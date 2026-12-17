@@ -32,7 +32,7 @@ Up to three devices can be paired at once. Switch between them from the knob men
 | AI prompt | Asks your AI and types the answer where your cursor is |
 | Home Assistant device | Switches a light, socket, fan or scene |
 | Gateway device or scene | Your De-socko AI gateway's devices and scenes |
-| De-socko switch or socket | Your De-socko devices directly, no gateway needed |
+| De-socko switch or socket | Your De-socko devices directly, no gateway needed (set in the AI Gateway app) |
 
 Keys are grouped in **pages**. Hold the knob to go to the next page. Any page can also be a folder
 in the knob menu, and your favourite actions sit at the top of the menu.
@@ -50,14 +50,18 @@ open the moment it connects, because the computer might still be locked.
 
 ### De-socko switches and sockets (no gateway needed)
 
-1. In the **AI Gateway app** on the phone that owns your devices, go to **Settings → People →
-   Add a MacroPad**. Choose what it may switch, then confirm with your screen lock.
-2. **On the same phone:** tap **Copy**, then paste the code into the setup page under **De-socko
-   switches & sockets**. **On a computer:** tap **Scan the QR code** and point the camera at the phone.
-3. Pick a key → **De-socko switch or socket**.
+The MacroPad joins the **AI Gateway app** as one of your devices. You then choose in the app which keys
+switch which lights and sockets, the way you set up a sensor.
 
-It works on your home Wi-Fi with devices on firmware 0.9.0 or later (ESP32 models). You can remove
-the MacroPad under People at any time.
+1. Put the MacroPad on your Wi-Fi (setup page → Wi-Fi).
+2. In the AI Gateway app: **Home → + → Already on your Wi-Fi → De-socko MacroPad → Add**.
+3. When the MacroPad shows **Add to the app?**, hold the knob.
+4. In the app's **Buttons** sheet (later: Settings → Devices → MacroPads), pick a key, what it switches,
+   and whether it toggles, turns on or turns off. Tap **Save**.
+
+It works at home on your Wi-Fi, with devices on firmware 0.9.0 or later (ESP32 models). Each device lets
+the MacroPad switch only the channels you chose. To stop it, remove it in the app, or tap
+**Remove from the app** on the setup page.
 
 ### Home Assistant
 
@@ -101,7 +105,8 @@ update fails to start, the MacroPad goes back to the previous version by itself.
 | Mac or Linux shortcuts are wrong | Paired devices → set that device's system. |
 | *Open app* opens the wrong app | Type the app's full name as it appears in Start or Spotlight. For a different name on another system, use *Called something else on another system?*. |
 | A De-socko key says *offline* | Check the device is on and on the same Wi-Fi as the MacroPad. |
-| A De-socko key says *Not shared with MacroPad* | In the app, go to People → the MacroPad and tick that device. |
+| The app can't find the MacroPad | It must be on the same Wi-Fi as the phone; the setup page's *AI Gateway app* section shows its status. |
+| A De-socko key says *Not shared with MacroPad* | In the app: Settings → Devices → MacroPads → Buttons, set the key again and Save. |
 | `ha` or `gw` blinks on the screen | Not connected. *Device information* (under Backup & device) shows why; connect again if asked. |
 
 ---

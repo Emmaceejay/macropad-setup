@@ -1,23 +1,23 @@
 {
- "version": "0.9.6",
- "url": "firmware/macropad-0.9.6-classic.bin",
- "size": 1902160,
- "sha256": "33b05e0adfd8bc9c9dc553943d0d67cc1950770444462dbf8b11b8c0e311d49d",
- "notes": "Open any installed app from a key, and start-up apps for each computer. Switch your De-socko switches and sockets without a gateway. Cleaner setup page (factory settings tucked away) and more free memory.",
+ "version": "0.9.7",
+ "url": "firmware/macropad-0.9.7-classic.bin",
+ "size": 1903184,
+ "sha256": "11e23c975cba813cd4f387f34984efa3691328dde320377069760ba882648fdd",
+ "notes": "Add the MacroPad to the AI Gateway app as one of your devices, then choose in the app which keys switch your De-socko lights and sockets - no gateway needed. (Classic board: MQTT removed to make room.)",
  "builds": {
   "esp32": {
-   "version": "0.9.6",
-   "url": "firmware/macropad-0.9.6-classic.bin",
-   "size": 1902160,
-   "sha256": "33b05e0adfd8bc9c9dc553943d0d67cc1950770444462dbf8b11b8c0e311d49d",
-   "notes": "Open any installed app from a key, and start-up apps for each computer. Switch your De-socko switches and sockets without a gateway. Cleaner setup page (factory settings tucked away) and more free memory."
+   "version": "0.9.7",
+   "url": "firmware/macropad-0.9.7-classic.bin",
+   "size": 1903184,
+   "sha256": "11e23c975cba813cd4f387f34984efa3691328dde320377069760ba882648fdd",
+   "notes": "Add the MacroPad to the AI Gateway app as one of your devices, then choose in the app which keys switch your De-socko lights and sockets - no gateway needed. (Classic board: MQTT removed to make room.)"
   },
   "esp32s3": {
-   "version": "0.9.6",
-   "url": "firmware/macropad-0.9.6-s3.bin",
-   "size": 1830032,
-   "sha256": "bcdc011cd0c2d3385b939cc11f43d205a2e5681e182d4269ca20cb89f71b338e",
-   "notes": "Open any installed app from a key, and start-up apps for each computer. Switch your De-socko switches and sockets without a gateway. Cleaner setup page (factory settings tucked away) and more free memory."
+   "version": "0.9.7",
+   "url": "firmware/macropad-0.9.7-s3.bin",
+   "size": 1868304,
+   "sha256": "f0d1e55a72f5333818b32e09d182d9dab22ae5b482086c1de6605262f1555ea4",
+   "notes": "Add the MacroPad to the AI Gateway app as one of your devices, then choose in the app which keys switch your De-socko lights and sockets - no gateway needed. (Classic board: MQTT removed to make room.)"
   }
  }
 }
