@@ -76,6 +76,15 @@ page. Then pick a key → **Home Assistant device**.
 3. Approve the MacroPad in the gateway with your **Owner PIN**. The check code on the MacroPad's
    screen must match the one in the gateway.
 
+Then pick a key → **Gateway device or scene**, and choose a device or scene.
+
+**A button for the gateway's scenes** (gateway 0.25.0 or newer): pick **⌨ Button for gateway
+scenes** instead and give the key a name, for example *Bedtime*. After you save, the button shows
+up in the gateway under **Automations → a scene → When → A MacroPad button is pressed**. Each
+press then starts every scene that uses it, with the gateway's own conditions (time of day, who is
+home, …). The MacroPad's screen shows which scene started. On an older gateway the key shows
+*Update the gateway*.
+
 ## AI keys
 
 Under **AI provider**, choose a provider and paste an API key; use a key with a spending limit.

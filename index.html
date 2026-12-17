@@ -900,7 +900,7 @@ function checkAction(k, where) {
   if (k.a === "ai" && !k.t) return `${where}: the AI prompt is empty.`;
   if (k.a === "smart" && !SMART_ID.test(k.id || "")) return `${where}: the smart home ID must be 1-24 characters a-z, 0-9 or _.`;
   if (k.a === "ha" && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(k.e || "")) return `${where}: choose a Home Assistant device.`;
-  if (k.a === "gw" && !/^(dev|scene):[A-Za-z0-9_.-]{1,64}$/.test(k.e || "")) return `${where}: choose a gateway device or scene.`;
+  if (k.a === "gw" && !/^((dev|scene):[A-Za-z0-9_.-]{1,64}|btn:[a-z0-9]{6})$/.test(k.e || "")) return `${where}: choose a gateway device or scene.`;
   if (k.a === "dev" && !/^[0-9a-f]{12}:([0-9]|[12][0-9]|3[01])$/.test(k.e || "")) return `${where}: choose a De-socko switch or socket.`;
   if (k.a === "layer" && k.k !== "next") {
     const P = config.pages[parseInt(k.k) - 1];
@@ -1632,6 +1632,11 @@ function renderGwPicker(k) {
   const byRoom = {};
   for (const e of list) (byRoom[e[2] || "Other"] ||= []).push(e);
   sel.innerHTML = "";
+  // a button for the gateway's scenes (gateway 0.25.0+): the gateway decides what it starts
+  const isBtn = /^btn:[a-z0-9]{6}$/.test(k.e || "");
+  const bg = document.createElement("optgroup"); bg.label = "For the gateway's scenes";
+  const bo = document.createElement("option"); bo.value = isBtn ? k.e : "btn:new";
+  bo.textContent = "⌨ Button for gateway scenes (choose what it starts in the gateway)"; bg.appendChild(bo); sel.appendChild(bg);
   const order = Object.keys(byRoom).sort((a, b) => a === "Scenes" ? 1 : b === "Scenes" ? -1 : a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b));
   for (const room of order) {
     const g = document.createElement("optgroup"); g.label = room;
@@ -1640,15 +1645,24 @@ function renderGwPicker(k) {
     }
     sel.appendChild(g);
   }
-  if (k.e && !gwList.some(e => e[0] === k.e)) {
+  if (k.e && !isBtn && !gwList.some(e => e[0] === k.e)) {
     const o = document.createElement("option"); o.value = k.e; o.textContent = `⚠ ${k.e} (not found on the gateway)`; sel.prepend(o);
   }
   sel.value = k.e || "";
-  $("gwPickHint").textContent = `${usable.length} devices and scenes the MacroPad may use` + (q ? ` · ${list.length} match` : "") +
-    (k.e ? ` · chosen: ${k.e}` : " · tap one to choose it");
+  $("gwPickHint").textContent = isBtn
+    ? `A button for the gateway's scenes. Save, then in the gateway: Automations → a scene → “A MacroPad button is pressed” → ${k.label || "this key"}. The key's name is the button's name there.`
+    : `${usable.length} devices and scenes the MacroPad may use` + (q ? ` · ${list.length} match` : "") + (k.e ? ` · chosen: ${k.e}` : " · tap one to choose it");
 }
 $("gwSearch").oninput = () => { const k = target(); if (k) renderGwPicker(k); };
 $("gwEntity").onchange = e => updateTarget(k => {
+  if (e.target.value === "btn:new") {     // a fixed id the gateway knows the button by; the name can change
+    const a = "abcdefghijklmnopqrstuvwxyz0123456789", r = crypto.getRandomValues(new Uint8Array(6));
+    k.e = "btn:" + Array.from(r, x => a[x % 36]).join("");
+    if (!k.label || haAutoName.has(k)) { k.label = "Scene button"; $("label").value = k.label; k.tag = "SCENE"; $("tag").value = k.tag; }
+    haAutoName.delete(k);
+    renderGwPicker(k);
+    return;
+  }
   const ent = gwList?.find(x => x[0] === e.target.value);
   const oldName = gwList?.find(x => x[0] === k.e)?.[1];
   k.e = e.target.value;
