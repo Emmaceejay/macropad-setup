@@ -1,23 +1,30 @@
 {
- "version": "0.9.8",
- "url": "firmware/macropad-0.9.8-classic.bin",
- "size": 1906208,
- "sha256": "fadfba942a6ca93e4f53e2b6cbfaf96e66bb7caa3ab8ab400b05e063cb38d4c6",
- "notes": "Buttons for gateway scenes: pick a key as a button your De-socko gateway's Automations can use; the screen shows which scene started. Needs a gateway newer than 0.24.0; older gateways keep working as before.",
+ "version": "0.9.9",
+ "url": "firmware/macropad-0.9.9-classic.bin",
+ "size": 1906384,
+ "sha256": "b1aae8f926a095fe7acc5cec4ce033b8c7007c65242a6c4bfc111922baf574a8",
+ "notes": "New: the MacroPad Mini (ESP32-C3, 4 keys + knob). Same setup page, Home Assistant, AI Gateway app and gateway scenes; updates pick the right file for each board.",
  "builds": {
   "esp32": {
-   "version": "0.9.8",
-   "url": "firmware/macropad-0.9.8-classic.bin",
-   "size": 1906208,
-   "sha256": "fadfba942a6ca93e4f53e2b6cbfaf96e66bb7caa3ab8ab400b05e063cb38d4c6",
-   "notes": "Buttons for gateway scenes: pick a key as a button your De-socko gateway's Automations can use; the screen shows which scene started. Needs a gateway newer than 0.24.0; older gateways keep working as before."
+   "version": "0.9.9",
+   "url": "firmware/macropad-0.9.9-classic.bin",
+   "size": 1906384,
+   "sha256": "b1aae8f926a095fe7acc5cec4ce033b8c7007c65242a6c4bfc111922baf574a8",
+   "notes": "New: the MacroPad Mini (ESP32-C3, 4 keys + knob). Same setup page, Home Assistant, AI Gateway app and gateway scenes; updates pick the right file for each board."
   },
   "esp32s3": {
-   "version": "0.9.8",
-   "url": "firmware/macropad-0.9.8-s3.bin",
-   "size": 1871312,
-   "sha256": "63091eb4d351c1e6e3799629e522b87eaafc4ca2dddfd76a8a55130e28dd99c9",
-   "notes": "Buttons for gateway scenes: pick a key as a button your De-socko gateway's Automations can use; the screen shows which scene started. Needs a gateway newer than 0.24.0; older gateways keep working as before."
+   "version": "0.9.9",
+   "url": "firmware/macropad-0.9.9-s3.bin",
+   "size": 1871472,
+   "sha256": "25c69f4695f2f5968c1dcfd09b79243d83e50a987f1d44a961b92c2315cc8a76",
+   "notes": "New: the MacroPad Mini (ESP32-C3, 4 keys + knob). Same setup page, Home Assistant, AI Gateway app and gateway scenes; updates pick the right file for each board."
+  },
+  "esp32c3": {
+   "version": "0.9.9",
+   "url": "firmware/macropad-0.9.9-c3.bin",
+   "size": 1914368,
+   "sha256": "7ecb45290788b0b314f75e96ddfd7c041abcf40c2c7fdadf8cb5a8e06a3d715c",
+   "notes": "New: the MacroPad Mini (ESP32-C3, 4 keys + knob). Same setup page, Home Assistant, AI Gateway app and gateway scenes; updates pick the right file for each board."
   }
  }
 }

@@ -10,7 +10,8 @@ Use Chrome or Edge on Android, Windows, Mac or Linux. On iPhone or iPad, use the
 ## Getting started
 
 1. **Pair it.** Turn the MacroPad on. On your computer or phone, open Bluetooth settings and pair
-   **De-socko MacroPad**. It works like a keyboard straight away.
+   **De-socko MacroPad** (the small 4-key model shows as **De-socko MacroPad Mini**). It works
+   like a keyboard straight away.
 2. **Open the setup page** and tap **Connect**. Accept any pairing request.
 3. **Allow setup.** When the screen shows *Allow setup?*, **hold the knob**. Every change needs this,
    so nobody can change your MacroPad from their phone without touching it.

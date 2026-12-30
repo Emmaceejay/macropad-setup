@@ -60,6 +60,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
 .item .kind{font-size:12px;color:var(--muted)}
 .item button{padding:4px 8px;font-size:13px}
 .grid.g6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
 summary{cursor:pointer;font-weight:600}
 .start-apps{margin:-2px 0 10px 12px}.steps{margin:4px 0 8px 18px;padding:0}.steps li{margin:3px 0}.start-apps label{margin-top:0}
@@ -499,7 +500,7 @@ summary{cursor:pointer;font-weight:600}
         <p class="banner warn">These match the parts inside your MacroPad. You don't need to change them; a wrong setting can turn off the screen, joystick or adapter until it's set back.</p>
         <h3>Keys and screen</h3>
       <div class="two">
-        <div><label>Keys fitted</label><select id="keyCount">
+        <div id="keyCountBox"><label>Keys fitted</label><select id="keyCount">
           <option value="12">12 keys (3 × 4)</option><option value="6">6 keys (2 × 3)</option></select></div>
         <div><label>Display</label><select id="dispType">
           <option value="auto">Automatic — detect the screen (recommended)</option>
@@ -521,10 +522,12 @@ summary{cursor:pointer;font-weight:600}
 
 
 
+      <div id="joyBox">
       <h3>Joystick</h3>
       <p class="muted">Wiring (KY-023 style): VRX → GPIO <span class="pinJx">39</span>, VRY → GPIO <span class="pinJy">35</span>, SW → GPIO <span class="pinSw">23</span>, <b>+5V pin → 3.3 V</b>, GND → GND. The stick must not be touched while the MacroPad starts (it measures the centre).</p>
       <label class="check"><input type="checkbox" id="joyEnabled"> Joystick fitted</label>
       <label class="check"><input type="checkbox" id="joySwap"> Swap axes (stick mounted sideways)</label>
+      </div>
       <h3>Start-up screen</h3>
         <label class="check"><input type="checkbox" id="bootShow"> Show the brand animation at start-up (about 3 s)</label>
         <div class="two">
@@ -532,6 +535,7 @@ summary{cursor:pointer;font-weight:600}
           <div><label>Company line (max 25)</label><input id="bootSub" maxlength="25"></div>
         </div>
         <label>Tagline (max 25)</label><input id="bootTag" maxlength="25">
+      <div id="usbBox">
       <h3>USB keyboard &amp; mouse adapter</h3>
         <p class="muted">Plug a wired USB keyboard and mouse into an adapter and the MacroPad passes them to the paired device over Bluetooth.</p>
         <label>Adapter</label>
@@ -548,6 +552,7 @@ summary{cursor:pointer;font-weight:600}
             <option>115200</option><option>57600</option><option>38400</option><option>300000</option></select></div>
         </div>
         <p class="muted" id="usbHint"></p>
+      </div>
       <h3>Install a firmware file</h3>
         <p class="muted">For custom builds: choose the app firmware file (<code>firmware.bin</code>, not the "full" file). It is sent over Bluetooth.</p>
         <button id="btnFwFile">Choose firmware file…</button>
@@ -595,10 +600,14 @@ const DEFAULT_RX = [36,39,34,35,5,15,4,16], DEFAULT_TX = [5,15,4,16];
 // Classic ESP32 wiring, used when an older firmware doesn't report its pins
 const CLASSIC_PINS = { joyX:39, joyY:35, sw:23, sda:21, scl:22, freed6:[27, 14] };
 function boardPins() { return Object.assign({}, CLASSIC_PINS, info?.pins || {}); }
-// Which firmware file this board needs: "esp32" (classic) or "esp32s3"
-function buildId() { return info?.build || (/S3/i.test(info?.chip || "") ? "esp32s3" : "esp32"); }
-const BUILD_NAMES = { esp32:"ESP32 (classic)", esp32s3:"ESP32-S3" };
-const CHIP_IDS = { esp32:0, esp32s3:9 };   // chip ID stored in every ESP app image header (bytes 12-13)
+// Which firmware file this board needs: "esp32" (classic), "esp32s3" or "esp32c3" (MacroPad Mini)
+function buildId() { return info?.build || (/S3/i.test(info?.chip || "") ? "esp32s3" : /C3/i.test(info?.chip || "") ? "esp32c3" : "esp32"); }
+const BUILD_NAMES = { esp32:"ESP32 (classic)", esp32s3:"ESP32-S3", esp32c3:"ESP32-C3 (MacroPad Mini)" };
+const BUILD_FILES = { esp32:"-classic", esp32s3:"-s3", esp32c3:"-c3" };   // suffix of each board's files
+const CHIP_IDS = { esp32:0, esp32s3:9, esp32c3:5 };   // chip ID stored in every ESP app image header (bytes 12-13)
+// The MacroPad Mini has 4 keys and no joystick or adapter; older firmware reports none of this
+function fixedKeys() { return info?.caps?.fixedKeys || 0; }
+function hasCap(name) { return !(info && info.caps && info.caps[name] === false); }
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -611,7 +620,7 @@ function busy(text) { $("overlayText").innerText = text || ""; $("overlay").clas
 function markDirty() { dirty = true; $("btnSave").textContent = "Save to MacroPad •"; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function defaultKey() { return { a:"none", tag:"", label:"" }; }
-function keyCount() { return config.keyCount === 6 ? 6 : 12; }
+function keyCount() { return fixedKeys() || (config.keyCount === 6 ? 6 : 12); }
 
 // ---------- Bluetooth ----------
 async function readJson(c) { return JSON.parse(dec.decode(await c.readValue())); }
@@ -738,9 +747,10 @@ async function refreshStatus() {
     lastStatus = s;
     const kv = $("statusKv"); kv.innerHTML = "";
     const devs = (s.devices || []).map(d => `H${d.n} ${d.id}${d.layer ? " → " + d.layer : ""}${d.active ? " ✓" : ""}`).join(", ");
-    const rows = [["Model", `${info?.board || BUILD_NAMES[buildId()]}${info?.chip ? " (" + info.chip + ")" : ""}`], ["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
+    const rows = [["Model", `${info?.model ? info.model + " · " : ""}${info?.board || BUILD_NAMES[buildId()]}${info?.chip ? " (" + info.chip + ")" : ""}`], ["Paired devices", s.hosts ? `${devs} (✓ = typing to)` : "none"], ["Wi-Fi", s.wifi],
                   ["De-socko devices", s.ds], ["MQTT", s.smart], ["Screen", s.display], ["Joystick", s.joystick], ["USB adapter", s.usb],
-                  ["Free memory", `${Math.round(s.heap / 1024)} KB`]];
+                  ["Free memory", `${Math.round(s.heap / 1024)} KB`]]
+      .filter(([k]) => (k !== "Joystick" || hasCap("joystick")) && (k !== "USB adapter" || hasCap("adapter")));
     for (const [k, v] of rows) { const a = document.createElement("span"), b = document.createElement("span");
       a.textContent = k; b.textContent = v ?? "–"; kv.append(a, b); }
     statusError = null;
@@ -851,7 +861,7 @@ function legacyToPages(c) {
 
 function loadConfig(c) {
   legacyToPages(c);
-  c.keyCount = c.keyCount === 6 ? 6 : 12;
+  c.keyCount = fixedKeys() || (c.keyCount === 6 ? 6 : 12);
   c.rememberLayer = c.rememberLayer !== false;
   c.pages = (c.pages || []).slice(0, MAX_PAGES);
   if (!c.pages.length) c.pages.push({ name:"KEYS", color:"#3B82F6", keys:true, menu:false, cycle:true, items:[] });
@@ -997,7 +1007,7 @@ function renderPage() {
   $("pageName").value = P.name; $("pageColor").value = (P.color || "#ffffff").toLowerCase();
   $("pgKeys").checked = P.keys; $("pgMenu").checked = P.menu; $("pgCycle").checked = P.cycle; $("pgCycle").disabled = !P.keys;
   $("keysPart").classList.toggle("hide", !P.keys);
-  const g = $("grid"); g.innerHTML = ""; g.classList.toggle("g6", keyCount() === 6);
+  const g = $("grid"); g.innerHTML = ""; g.classList.toggle("g6", keyCount() === 6); g.classList.toggle("g4", keyCount() === 4);
   if (P.keys) for (let n = 0; n < keyCount(); n++) {
     const k = P.items[n];
     const b = document.createElement("button");
@@ -1128,6 +1138,9 @@ function renderKnob() {
 
 function renderHardware() {
   $("keyCount").value = String(keyCount());
+  $("keyCountBox").classList.toggle("hide", !!fixedKeys());   // the Mini always has 4
+  $("joyBox").classList.toggle("hide", !hasCap("joystick"));
+  $("usbBox").classList.toggle("hide", !hasCap("adapter"));
   $("dispType").value = config.display.type; $("dispAddr").value = String(config.display.addr); $("dispRot").value = String(config.display.rotate);
   const nativeOpt = $("usbType").querySelector('option[value="native"]');
   const native = !!(info && info.usbHost);
@@ -1853,7 +1866,7 @@ $("fwFileInput").onchange = async e => {
   const want = CHIP_IDS[buildId()], got = imageChip(buf);
   if (got !== want) {
     const name = Object.keys(CHIP_IDS).find(k => CHIP_IDS[k] === got);
-    return alert(`That file is built for ${BUILD_NAMES[name] || "another chip"}, but this MacroPad is ${BUILD_NAMES[buildId()]}. Use the ${buildId() === "esp32s3" ? "-s3" : "-classic"} file.`);
+    return alert(`That file is built for ${BUILD_NAMES[name] || "another chip"}, but this MacroPad is ${BUILD_NAMES[buildId()]}. Use the ${BUILD_FILES[buildId()] || "-classic"} file.`);
   }
   if (!confirm(`Install ${f.name} (${Math.round(buf.byteLength / 1024)} KB) over Bluetooth?`)) return;
   await updateBle(buf, f.name);
